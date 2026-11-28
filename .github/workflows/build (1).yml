@@ -1,0 +1,2741 @@
+name: Build NOMADEN APK
+
+# Satu file ini sudah berisi seluruh source code proyek NOMADEN (teks biasa).
+# Taruh di .github/workflows/build.yml lalu push -> APK otomatis dibuild.
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Tulis seluruh file proyek NOMADEN
+        run: |
+          mkdir -p nomaden && cd nomaden
+          mkdir -p app
+          cat > app/build.gradle.kts <<'__NOMADEN_EOF__'
+          plugins {
+              alias(libs.plugins.android.application)
+              alias(libs.plugins.kotlin.compose)
+          }
+
+          android {
+              namespace = "com.only.nomaden"
+              compileSdk {
+                  version = release(37)
+              }
+
+              defaultConfig {
+                  applicationId = "com.only.nomaden"
+                  minSdk = 24
+                  targetSdk = 37
+                  versionCode = 1
+                  versionName = "1.0"
+
+                  testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+                  ndk {
+                      abiFilters += listOf("arm64-v8a")
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      signingConfig = signingConfigs.getByName("debug")
+                      isMinifyEnabled = true
+                      isShrinkResources = true
+                      proguardFiles(
+                          getDefaultProguardFile("proguard-android-optimize.txt"),
+                          "proguard-rules.pro"
+                      )
+                      optimization {
+                          enable = true
+                          packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                      }
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_11
+                  targetCompatibility = JavaVersion.VERSION_11
+              }
+              buildFeatures {
+                  compose = true
+              }
+          }
+
+          dependencies {
+              implementation(platform(libs.androidx.compose.bom))
+              implementation(libs.androidx.activity.compose)
+              implementation(libs.androidx.compose.material3)
+              implementation(libs.androidx.compose.ui)
+              implementation(libs.androidx.compose.ui.graphics)
+              implementation(libs.androidx.compose.ui.tooling.preview)
+              implementation(libs.androidx.core.ktx)
+              implementation(libs.androidx.lifecycle.runtime.ktx)
+              implementation("com.google.mlkit:text-recognition:16.0.1")
+              implementation("dev.rikka.shizuku:api:13.1.5")
+              implementation("dev.rikka.shizuku:provider:13.1.5")
+              testImplementation(libs.junit)
+              androidTestImplementation(platform(libs.androidx.compose.bom))
+              androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+              androidTestImplementation(libs.androidx.espresso.core)
+              androidTestImplementation(libs.androidx.junit)
+              debugImplementation(libs.androidx.compose.ui.test.manifest)
+              debugImplementation(libs.androidx.compose.ui.tooling)
+          }
+          __NOMADEN_EOF__
+          mkdir -p app
+          cat > app/proguard-rules.pro <<'__NOMADEN_EOF__'
+          # Aturan R8 untuk NOMADEN (release)
+          -keep class com.only.nomaden.NomadenAccessibilityService { *; }
+          -dontwarn com.google.mlkit.**
+          -keep class rikka.shizuku.** { *; }
+          -keep class moe.shizuku.** { *; }
+          -dontwarn rikka.**
+          -dontwarn moe.shizuku.**
+          __NOMADEN_EOF__
+          mkdir -p app/src/androidTest/java/com/only/nomaden
+          cat > app/src/androidTest/java/com/only/nomaden/ExampleInstrumentedTest.kt <<'__NOMADEN_EOF__'
+          package com.only.nomaden
+
+          import androidx.test.platform.app.InstrumentationRegistry
+          import androidx.test.ext.junit.runners.AndroidJUnit4
+
+          import org.junit.Test
+          import org.junit.runner.RunWith
+
+          import org.junit.Assert.*
+
+          /**
+           * Instrumented test, which will execute on an Android device.
+           *
+           * See [testing documentation](http://d.android.com/tools/testing).
+           */
+          @RunWith(AndroidJUnit4::class)
+          class ExampleInstrumentedTest {
+              @Test
+              fun useAppContext() {
+                  // Context of the app under test.
+                  val appContext = InstrumentationRegistry.getInstrumentation().targetContext
+                  assertEquals("com.only.nomaden", appContext.packageName)
+              }
+          }
+          __NOMADEN_EOF__
+          mkdir -p app/src/main
+          cat > app/src/main/AndroidManifest.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:tools="http://schemas.android.com/tools">
+
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+              <uses-permission
+                  android:name="android.permission.QUERY_ALL_PACKAGES"
+                  tools:ignore="QueryAllPackagesPermission" />
+
+              <application
+                  android:allowBackup="true"
+                  android:dataExtractionRules="@xml/data_extraction_rules"
+                  android:fullBackupContent="@xml/backup_rules"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.NOMADEN">
+
+                  <!-- Main Activity -->
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:label="@string/app_name"
+                      android:theme="@style/Theme.NOMADEN"
+                      android:windowSoftInputMode="adjustResize">
+
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+
+                  </activity>
+
+                  <!-- Shizuku (akses ADB) -->
+                  <provider
+                      android:name="rikka.shizuku.ShizukuProvider"
+                      android:authorities="${applicationId}.shizuku"
+                      android:enabled="true"
+                      android:exported="true"
+                      android:multiprocess="false"
+                      android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
+                      tools:ignore="ExportedContentProvider" />
+
+                  <!-- Accessibility Service -->
+                  <service
+                      android:name=".NomadenAccessibilityService"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+                      android:exported="true">
+
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/nomaden_accessibility_service" />
+
+                  </service>
+
+              </application>
+
+          </manifest>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/java/com/only/nomaden
+          cat > app/src/main/java/com/only/nomaden/AutomationController.kt <<'__NOMADEN_EOF__'
+          package com.only.nomaden
+
+          import android.content.Context
+          import android.content.Intent
+          import android.util.Log
+          import kotlinx.coroutines.CoroutineScope
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.Job
+          import kotlinx.coroutines.SupervisorJob
+          import kotlinx.coroutines.delay
+          import kotlinx.coroutines.launch
+          import kotlinx.coroutines.withContext
+
+          data class TapConfig(
+              val x: Float = 2165f,
+              val y: Float = 198f,
+              val intervalMillis: Long = 2_000L,
+              val zoneWaitMillis: Long = 1_500L,
+              val enabled: Boolean = true
+          )
+
+          object AutomationController {
+              private const val TAG = "NomadenAutomation"
+
+              private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+              private var job: Job? = null
+
+              @Volatile
+              var isPaused: Boolean = false
+                  private set
+
+              val isRunning: Boolean
+                  get() = job?.isActive == true
+
+              fun start(
+                  context: Context,
+                  workspace: Int,
+                  apps: List<AppItem>,
+                  delay1Seconds: Int,
+                  delay2Seconds: Int,
+                  delay3Seconds: Int,
+                  tapConfig: TapConfig,
+                  accessMode: AccessMode,
+                  onStatusChange: (String) -> Unit,
+                  onLog: (String) -> Unit
+              ) {
+                  if (apps.isEmpty()) {
+                      onLog("Workspace $workspace kosong. Tambahkan aplikasi terlebih dahulu.")
+                      return
+                  }
+
+                  if (isRunning && isPaused) {
+                      isPaused = false
+                      onStatusChange("RUNNING")
+                      onLog("Otomasi dilanjutkan (Workspace $workspace)")
+                      return
+                  }
+
+                  stop(silent = true)
+                  isPaused = false
+
+                  val appContext = context.applicationContext
+                  val d1Millis = delay1Seconds.coerceAtLeast(1) * 1000L
+                  val d2Millis = delay2Seconds.coerceAtLeast(1) * 1000L
+                  val d3Millis = delay3Seconds.coerceAtLeast(1) * 1000L
+
+                  job = scope.launch {
+                      onStatusChange("RUNNING")
+                      onLog("START Workspace $workspace (${apps.size} app) • R1=${delay1Seconds}s, R2=${delay2Seconds}s, R3=${delay3Seconds}s")
+
+                      // Putaran 1: A -> B -> C (masing-masing delay1Seconds)
+                      onStatusChange("RUNNING • R1")
+                      onLog("Putaran 1 dimulai (${delay1Seconds}s per aplikasi)")
+                      val r1Ok = runCycle(
+                          context = appContext,
+                          apps = apps,
+                          delayMillis = d1Millis,
+                          tapConfig = tapConfig,
+                          accessMode = accessMode,
+                          roundLabel = "R1",
+                          onLog = onLog
+                      )
+                      if (!r1Ok) return@launch
+
+                      // Putaran 2: kembali ke A -> B -> C (masing-masing delay2Seconds)
+                      onStatusChange("RUNNING • R2")
+                      onLog("Putaran 2 dimulai (${delay2Seconds}s per aplikasi)")
+                      val r2Ok = runCycle(
+                          context = appContext,
+                          apps = apps,
+                          delayMillis = d2Millis,
+                          tapConfig = tapConfig,
+                          accessMode = accessMode,
+                          roundLabel = "R2",
+                          onLog = onLog
+                      )
+                      if (!r2Ok) return@launch
+
+                      // Putaran 3: kembali ke A -> B -> C (masing-masing delay3Seconds)
+                      onStatusChange("RUNNING • R3")
+                      onLog("Putaran 3 dimulai (${delay3Seconds}s per aplikasi)")
+                      val r3Ok = runCycle(
+                          context = appContext,
+                          apps = apps,
+                          delayMillis = d3Millis,
+                          tapConfig = tapConfig,
+                          accessMode = accessMode,
+                          roundLabel = "R3",
+                          onLog = onLog
+                      )
+                      if (!r3Ok) return@launch
+
+                      // Selesai & berhenti di aplikasi terakhir
+                      onStatusChange("DONE")
+                      onLog("Selesai di ${apps.last().label} (berhenti di aplikasi terakhir)")
+                      job = null
+                  }
+              }
+
+              fun pause(onStatusChange: ((String) -> Unit)? = null, onLog: ((String) -> Unit)? = null) {
+                  if (!isRunning || isPaused) return
+                  isPaused = true
+                  onStatusChange?.invoke("PAUSED")
+                  onLog?.invoke("Otomasi dijeda (PAUSED)")
+              }
+
+              fun stop(
+                  silent: Boolean = false,
+                  onStatusChange: ((String) -> Unit)? = null,
+                  onLog: ((String) -> Unit)? = null
+              ) {
+                  val wasActive = job != null
+                  isPaused = false
+                  job?.cancel()
+                  job = null
+                  if (!silent && wasActive) {
+                      Log.d(TAG, "STOP automation")
+                      onStatusChange?.invoke("STOPPED")
+                      onLog?.invoke("Otomasi dihentikan (STOPPED)")
+                  }
+              }
+
+              private suspend fun runCycle(
+                  context: Context,
+                  apps: List<AppItem>,
+                  delayMillis: Long,
+                  tapConfig: TapConfig,
+                  accessMode: AccessMode,
+                  roundLabel: String,
+                  onLog: (String) -> Unit
+              ): Boolean {
+                  for (app in apps) {
+                      while (isPaused && job?.isActive == true) {
+                          delay(250L)
+                      }
+                      if (job?.isActive != true) return false
+
+                      val opened = launchApp(context, app.packageName)
+                      if (opened) {
+                          onLog("[$roundLabel] Buka ${app.label} (${delayMillis / 1000}s)")
+
+                          if (isMobileLegends(app.packageName)) {
+                              var elapsed = 0L
+                              var loggedTap = false
+                              var detectedZoneId: String? = null
+
+                              while (elapsed < delayMillis && job?.isActive == true) {
+                                  if (isPaused) {
+                                      delay(250L)
+                                      continue
+                                  }
+
+                                  val step = minOf(tapConfig.intervalMillis, delayMillis - elapsed)
+                                  delay(step)
+                                  elapsed += step
+
+                                  if (job?.isActive != true) return false
+                                  if (isPaused) continue
+
+                                  val service = NomadenAccessibilityService.instance
+
+                                  // Scan Zone ID sebelum auto-tap menutup pop-up
+                                  if (detectedZoneId == null && (service != null || accessMode != AccessMode.NONE)) {
+                                      val zoneId = detectZone(accessMode, service)
+                                      if (!zoneId.isNullOrBlank()) {
+                                          detectedZoneId = zoneId
+                                          onLog("[$roundLabel] ${app.label} (${app.packageName}) → ZoneID = $zoneId")
+                                      }
+                                  }
+
+                                  val ok = tapConfig.enabled && doTap(accessMode, service, tapConfig)
+                                  if (!loggedTap) {
+                                      loggedTap = true
+                                      when {
+                                          !tapConfig.enabled -> onLog("[$roundLabel] Auto-tap mati (titik tap belum direkam / dihapus)")
+                                          ok -> onLog("[$roundLabel] Auto-tap X (${tapConfig.x.toInt()}, ${tapConfig.y.toInt()}) aktif" +
+                                              if (accessMode != AccessMode.NONE) " via ${accessMode.name}" else "")
+                                          accessMode == AccessMode.NONE -> onLog("[$roundLabel] Service belum terhubung untuk auto-tap")
+                                          else -> onLog("[$roundLabel] Tap via ${accessMode.name} gagal, cek Settings > Akses sistem")
+                                      }
+                                  }
+                              }
+
+                              if (detectedZoneId == null) {
+                                  onLog("[$roundLabel] ${app.label} → ZoneID tidak terbaca")
+                              }
+
+                              if (!waitWithPause(tapConfig.zoneWaitMillis)) return false
+                              onLog("[$roundLabel] Zone ID / jeda selesai → swap ke app berikutnya")
+                              continue
+                          }
+                      } else {
+                          onLog("[$roundLabel] Gagal buka ${app.label} (${app.packageName})")
+                      }
+
+                      if (!waitWithPause(delayMillis)) return false
+                  }
+                  return true
+              }
+
+              // Tap ala Brevent: `input tap x y` lewat Root/ADB, Accessibility hanya cadangan.
+              private suspend fun doTap(mode: AccessMode, service: NomadenAccessibilityService?, cfg: TapConfig): Boolean {
+                  if (mode != AccessMode.NONE) {
+                      val r = withContext(Dispatchers.IO) {
+                          ShellAccess.run(mode, "input tap ${cfg.x.toInt()} ${cfg.y.toInt()}")
+                      }
+                      if (r.ok) return true
+                  }
+                  return service?.tapAt(cfg.x, cfg.y) == true
+              }
+
+              private suspend fun detectZone(mode: AccessMode, service: NomadenAccessibilityService?): String? {
+                  service?.detectZoneIdFromScreen()?.let { if (it.isNotBlank()) return it }
+                  if (mode == AccessMode.NONE) return null
+                  val png = withContext(Dispatchers.IO) { ShellAccess.screenshotPng(mode) } ?: return null
+                  return ZoneOcr.detect(png)
+              }
+
+              private suspend fun waitWithPause(totalMillis: Long): Boolean {
+                  var elapsed = 0L
+                  while (elapsed < totalMillis && job?.isActive == true) {
+                      if (!isPaused) {
+                          val step = minOf(250L, totalMillis - elapsed)
+                          delay(step)
+                          elapsed += step
+                      } else {
+                          delay(250L)
+                      }
+                  }
+                  return job?.isActive == true
+              }
+
+              private fun isMobileLegends(pkg: String): Boolean {
+                  return pkg.contains("mobile.legends", ignoreCase = true) ||
+                          pkg.contains("mlbb", ignoreCase = true)
+              }
+
+              private fun launchApp(context: Context, packageName: String): Boolean {
+                  return runCatching {
+                      val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
+                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                      context.startActivity(intent)
+                      true
+                  }.getOrDefault(false)
+              }
+          }
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/java/com/only/nomaden
+          cat > app/src/main/java/com/only/nomaden/MainActivity.kt <<'__NOMADEN_EOF__'
+          package com.only.nomaden
+
+          import android.content.ComponentName
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.provider.Settings
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.lazy.LazyColumn
+          import androidx.compose.foundation.lazy.items
+          import androidx.compose.foundation.lazy.itemsIndexed
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.foundation.text.KeyboardOptions
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.platform.LocalContext
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.input.KeyboardType
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.unit.sp
+          import androidx.lifecycle.Lifecycle
+          import androidx.lifecycle.LifecycleEventObserver
+          import androidx.lifecycle.compose.LocalLifecycleOwner
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.launch
+          import kotlinx.coroutines.withContext
+          import org.json.JSONArray
+          import org.json.JSONObject
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContent { NomadenApp() }
+              }
+          }
+
+          private val BG = Color(0xFF0B0D12)
+          private val CARD = Color(0xFF171A23)
+          private val CARD2 = Color(0xFF242838)
+          private val PURPLE = Color(0xFF7C5CFF)
+          private val PURPLE_DARK = Color(0xFF292342)
+          private val TXT = Color(0xFFF5F5F7)
+          private val MUTED = Color(0xFF9296A5)
+          private val GREEN = Color(0xFF65D98A)
+          private val RED = Color(0xFFFF5C6C)
+          private val AMBER = Color(0xFFFFB74D)
+
+          data class AppItem(val label: String, val packageName: String)
+
+          private enum class Page(val title: String, val icon: String) {
+              DASHBOARD("Dashboard", "⌂"),
+              WORKSPACE("Workspace", "▦"),
+              LOG("Log", "≡"),
+              SETTINGS("Settings", "⚙")
+          }
+
+          private fun prefs(c: Context) = c.getSharedPreferences("nomaden_storage", Context.MODE_PRIVATE)
+          private fun loadCount(c: Context) = prefs(c).getInt("workspace_count", 5)
+          private fun saveCount(c: Context, count: Int) = prefs(c).edit().putInt("workspace_count", count).apply()
+          private fun loadSelected(c: Context) = prefs(c).getInt("selected_workspace", 1).coerceIn(1, loadCount(c))
+          private fun saveSelected(c: Context, selected: Int) = prefs(c).edit().putInt("selected_workspace", selected).apply()
+          private fun loadDelay(c: Context, key: String, fallback: Int) = prefs(c).getInt(key, fallback)
+          private fun saveDelay(c: Context, key: String, value: Int) = prefs(c).edit().putInt(key, value).apply()
+
+          private fun loadTapConfig(c: Context): TapConfig {
+              val d = TapConfig()
+              val p = prefs(c)
+              return TapConfig(
+                  x = p.getFloat("tap_x", d.x),
+                  y = p.getFloat("tap_y", d.y),
+                  intervalMillis = p.getLong("tap_interval_ms", d.intervalMillis),
+                  zoneWaitMillis = p.getLong("tap_zone_wait_ms", d.zoneWaitMillis),
+                  enabled = p.getBoolean("tap_enabled", d.enabled)
+              )
+          }
+
+          private fun saveTapConfig(c: Context, t: TapConfig) = prefs(c).edit()
+              .putFloat("tap_x", t.x)
+              .putFloat("tap_y", t.y)
+              .putLong("tap_interval_ms", t.intervalMillis)
+              .putLong("tap_zone_wait_ms", t.zoneWaitMillis)
+              .putBoolean("tap_enabled", t.enabled)
+              .apply()
+
+          private fun loadAccessMode(c: Context): AccessMode =
+              runCatching { AccessMode.valueOf(prefs(c).getString("access_mode", "NONE") ?: "NONE") }
+                  .getOrDefault(AccessMode.NONE)
+
+          private fun saveAccessMode(c: Context, m: AccessMode) =
+              prefs(c).edit().putString("access_mode", m.name).apply()
+
+          private fun loadLogs(c: Context): List<String> = runCatching {
+              val arr = JSONArray(prefs(c).getString("activity_logs", "[]") ?: "[]")
+              (0 until arr.length()).map { arr.optString(it) }
+          }.getOrDefault(listOf("NOMADEN siap digunakan"))
+
+          private fun saveLogs(c: Context, logs: List<String>) {
+              val arr = JSONArray()
+              logs.takeLast(200).forEach { arr.put(it) }
+              prefs(c).edit().putString("activity_logs", arr.toString()).apply()
+          }
+
+          private fun appKey(server: Int) = "apps_server_$server"
+
+          private fun loadApps(c: Context, server: Int): List<AppItem> = runCatching {
+              val arr = JSONArray(prefs(c).getString(appKey(server), "[]") ?: "[]")
+              (0 until arr.length()).map { i ->
+                  val o = arr.getJSONObject(i)
+                  AppItem(o.optString("label"), o.optString("packageName"))
+              }
+          }.getOrDefault(emptyList())
+
+          private fun saveApps(c: Context, server: Int, apps: List<AppItem>) {
+              val arr = JSONArray()
+              apps.forEach { arr.put(JSONObject().put("label", it.label).put("packageName", it.packageName)) }
+              prefs(c).edit().putString(appKey(server), arr.toString()).apply()
+          }
+
+          @Volatile
+          private var cachedInstalledApps: List<AppItem>? = null
+
+          private fun loadAppCache(c: Context): List<AppItem> = runCatching {
+              val arr = JSONArray(prefs(c).getString("installed_cache", "[]") ?: "[]")
+              (0 until arr.length()).map { i ->
+                  val o = arr.getJSONObject(i)
+                  AppItem(o.optString("l"), o.optString("p"))
+              }
+          }.getOrDefault(emptyList())
+
+          private fun saveAppCache(c: Context, list: List<AppItem>) {
+              val arr = JSONArray()
+              list.forEach { arr.put(JSONObject().put("l", it.label).put("p", it.packageName)) }
+              prefs(c).edit().putString("installed_cache", arr.toString()).apply()
+          }
+
+          // Satu query launcher (cepat). Label aplikasi yang sudah pernah dimuat dipakai ulang dari cache
+          // sehingga loadLabel (bagian paling lambat) hanya jalan untuk aplikasi baru. Jalankan di background.
+          @Suppress("DEPRECATION")
+          private fun getInstalledApps(c: Context, knownLabels: Map<String, String>): List<AppItem> {
+              val pm = c.packageManager
+              val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+              return pm.queryIntentActivities(launcher, 0)
+                  .asSequence()
+                  .filter { it.activityInfo.packageName != c.packageName }
+                  .map {
+                      val pkg = it.activityInfo.packageName
+                      AppItem(knownLabels[pkg] ?: it.loadLabel(pm).toString(), pkg)
+                  }
+                  .distinctBy { it.packageName }
+                  .sortedBy { it.label.lowercase() }
+                  .toList()
+          }
+
+          private fun isNomadenAccessibilityEnabled(context: Context): Boolean {
+              if (Settings.Secure.getInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) != 1) return false
+              val expected = ComponentName(context, NomadenAccessibilityService::class.java).flattenToString()
+              val enabledServices = Settings.Secure.getString(
+                  context.contentResolver,
+                  Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+              ) ?: return false
+              return enabledServices.split(":").any { it.equals(expected, ignoreCase = true) }
+          }
+
+          @Composable
+          private fun NomadenApp() {
+              val context = LocalContext.current
+              val lifecycleOwner = LocalLifecycleOwner.current
+
+              var accessibilityEnabled by remember { mutableStateOf(isNomadenAccessibilityEnabled(context)) }
+              var serviceConnected by remember { mutableStateOf(NomadenAccessibilityService.isConnected) }
+              var page by remember { mutableStateOf(Page.DASHBOARD) }
+              var count by remember { mutableIntStateOf(loadCount(context)) }
+              var selected by remember { mutableIntStateOf(loadSelected(context)) }
+              var apps by remember(selected) { mutableStateOf(loadApps(context, selected)) }
+              var installed by remember { mutableStateOf(cachedInstalledApps ?: emptyList()) }
+              var loadingApps by remember { mutableStateOf(false) }
+              val scope = rememberCoroutineScope()
+              var picker by remember { mutableStateOf(false) }
+              var query by remember { mutableStateOf("") }
+              var checked by remember { mutableStateOf(setOf<String>()) }
+              var delays by remember {
+                  mutableStateOf(
+                      listOf(
+                          loadDelay(context, "delay1", 13),
+                          loadDelay(context, "delay2", 3),
+                          loadDelay(context, "delay3", 7)
+                      )
+                  )
+              }
+              var tapConfig by remember { mutableStateOf(loadTapConfig(context)) }
+              var accessMode by remember { mutableStateOf(loadAccessMode(context)) }
+              var accessInfo by remember { mutableStateOf("Belum diuji") }
+              var delPicker by remember { mutableStateOf(false) }
+              var delChecked by remember { mutableStateOf(setOf<String>()) }
+              var delQuery by remember { mutableStateOf("") }
+              var delConfirm by remember { mutableStateOf(false) }
+              var status by remember {
+                  mutableStateOf(
+                      when {
+                          AutomationController.isPaused -> "PAUSED"
+                          AutomationController.isRunning -> "RUNNING"
+                          else -> "READY"
+                      }
+                  )
+              }
+              var logs by remember { mutableStateOf(loadLogs(context)) }
+
+              val appendLog: (String) -> Unit = { entry -> logs = (logs + entry).takeLast(200) }
+              val setDelayAt: (Int, Int) -> Unit = { idx, newVal ->
+                  val clamped = newVal.coerceIn(1, 3600)
+                  delays = delays.toMutableList().also { it[idx] = clamped }
+                  saveDelay(context, "delay${idx + 1}", clamped)
+              }
+              val openPicker: () -> Unit = {
+                  checked = emptySet()
+                  query = ""
+                  installed = cachedInstalledApps ?: emptyList()
+                  loadingApps = installed.isEmpty()
+                  picker = true
+                  scope.launch {
+                      if (cachedInstalledApps == null) {
+                          val persisted = withContext(Dispatchers.Default) { loadAppCache(context) }
+                          if (persisted.isNotEmpty()) {
+                              cachedInstalledApps = persisted
+                              installed = persisted
+                              loadingApps = false
+                          }
+                      }
+                      val list = withContext(Dispatchers.Default) {
+                          val known = (cachedInstalledApps ?: emptyList()).associate { it.packageName to it.label }
+                          getInstalledApps(context, known).also { saveAppCache(context, it) }
+                      }
+                      cachedInstalledApps = list
+                      installed = list
+                      loadingApps = false
+                  }
+              }
+              val moveApp: (Int, Int) -> Unit = { from, to ->
+                  if (to in apps.indices) {
+                      apps = apps.toMutableList().apply { add(to, removeAt(from)) }
+                      saveApps(context, selected, apps)
+                  }
+              }
+
+              LaunchedEffect(logs) { withContext(Dispatchers.IO) { saveLogs(context, logs) } }
+
+              DisposableEffect(lifecycleOwner) {
+                  val observer = LifecycleEventObserver { _, event ->
+                      if (event == Lifecycle.Event.ON_RESUME) {
+                          accessibilityEnabled = isNomadenAccessibilityEnabled(context)
+                          serviceConnected = NomadenAccessibilityService.isConnected
+                          tapConfig = loadTapConfig(context)
+                      }
+                  }
+                  lifecycleOwner.lifecycle.addObserver(observer)
+                  onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+              }
+
+              MaterialTheme(colorScheme = darkColorScheme(primary = PURPLE, background = BG, surface = CARD)) {
+                  Scaffold(
+                      containerColor = BG,
+                      bottomBar = {
+                          NavigationBar(containerColor = Color(0xFF11141C)) {
+                              Page.entries.forEach { p ->
+                                  NavigationBarItem(
+                                      selected = page == p,
+                                      onClick = { page = p },
+                                      icon = { Text(p.icon, fontSize = 19.sp) },
+                                      label = { Text(p.title, fontSize = 10.sp) },
+                                      colors = NavigationBarItemDefaults.colors(
+                                          selectedIconColor = PURPLE,
+                                          selectedTextColor = PURPLE,
+                                          indicatorColor = PURPLE_DARK,
+                                          unselectedIconColor = MUTED,
+                                          unselectedTextColor = MUTED
+                                      )
+                                  )
+                              }
+                          }
+                      }
+                  ) { padding ->
+                      Box(Modifier.fillMaxSize().padding(padding).background(BG)) {
+                          when (page) {
+                              Page.DASHBOARD -> Dashboard(
+                                  count = count,
+                                  selected = selected,
+                                  appCount = apps.size,
+                                  status = status,
+                                  delays = delays,
+                                  logs = logs,
+                                  onWorkspace = { page = Page.WORKSPACE },
+                                  onAdd = openPicker,
+                                  onDelayChange = setDelayAt,
+                                  onStart = {
+                                      accessibilityEnabled = isNomadenAccessibilityEnabled(context)
+                                      serviceConnected = NomadenAccessibilityService.isConnected
+                                      if (accessMode == AccessMode.NONE && !accessibilityEnabled && !serviceConnected) {
+                                          status = "SERVICE OFF"
+                                          appendLog("Aktifkan Nomaden Accessibility Service dulu di Settings")
+                                          context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                                      } else {
+                                          if (accessMode != AccessMode.NONE) {
+                                              appendLog("Tap via ${accessMode.name} (tanpa Accessibility)")
+                                          } else if (!serviceConnected) {
+                                              appendLog("Berjalan via mode izin aktif (Dual Space / Clone)")
+                                          }
+                                          AutomationController.start(
+                                              context = context,
+                                              workspace = selected,
+                                              apps = apps,
+                                              delay1Seconds = delays[0],
+                                              delay2Seconds = delays[1],
+                                              delay3Seconds = delays[2],
+                                              tapConfig = tapConfig,
+                                              accessMode = accessMode,
+                                              onStatusChange = { status = it },
+                                              onLog = appendLog
+                                          )
+                                      }
+                                  },
+                                  onPause = { AutomationController.pause({ status = it }, appendLog) },
+                                  onStop = { AutomationController.stop(onStatusChange = { status = it }, onLog = appendLog) }
+                              )
+
+                              Page.WORKSPACE -> Workspace(
+                                  count = count,
+                                  selected = selected,
+                                  apps = apps,
+                                  onCount = { newCount ->
+                                      count = newCount
+                                      selected = selected.coerceIn(1, newCount)
+                                      saveCount(context, newCount)
+                                      saveSelected(context, selected)
+                                      apps = loadApps(context, selected)
+                                      appendLog("Jumlah workspace: $newCount")
+                                  },
+                                  onSelect = { newSel ->
+                                      selected = newSel
+                                      saveSelected(context, newSel)
+                                      apps = loadApps(context, newSel)
+                                      appendLog("Workspace $newSel dipilih")
+                                  },
+                                  onAdd = openPicker,
+                                  onDeleteData = {
+                                      if (accessMode == AccessMode.NONE) {
+                                          appendLog("Pilih mode akses Root / ADB di Settings dulu untuk hapus data")
+                                          page = Page.SETTINGS
+                                      } else {
+                                          delChecked = emptySet()
+                                          delQuery = ""
+                                          delPicker = true
+                                      }
+                                  },
+                                  onMoveUp = { moveApp(it, it - 1) },
+                                  onMoveDown = { moveApp(it, it + 1) },
+                                  onRemove = { item ->
+                                      apps = apps.filterNot { it.packageName == item.packageName }
+                                      saveApps(context, selected, apps)
+                                      appendLog("${item.label} dihapus")
+                                  }
+                              )
+
+                              Page.LOG -> LogScreen(logs) { logs = listOf("Log dibersihkan") }
+
+                              Page.SETTINGS -> SettingsScreen(
+                                  accessibilityEnabled = accessibilityEnabled,
+                                  serviceConnected = serviceConnected,
+                                  onOpenAccessibility = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                                  onRefreshAccessibility = {
+                                      accessibilityEnabled = isNomadenAccessibilityEnabled(context)
+                                      serviceConnected = NomadenAccessibilityService.isConnected
+                                      appendLog("Diagnostics diperbarui: enabled=$accessibilityEnabled, connected=$serviceConnected")
+                                  },
+                                  delays = delays,
+                                  onDelayChange = setDelayAt,
+                                  tapConfig = tapConfig,
+                                  onSaveTap = { newCfg ->
+                                      tapConfig = newCfg
+                                      saveTapConfig(context, newCfg)
+                                      appendLog("Auto-tap disimpan: X=${newCfg.x.toInt()}, Y=${newCfg.y.toInt()}, interval=${newCfg.intervalMillis}ms, tunggu Zone ID=${newCfg.zoneWaitMillis}ms")
+                                  },
+                                  accessMode = accessMode,
+                                  accessInfo = accessInfo,
+                                  onAccessMode = { m ->
+                                      accessMode = m
+                                      saveAccessMode(context, m)
+                                      accessInfo = "Belum diuji"
+                                  },
+                                  onTestAccess = {
+                                      accessInfo = "Menguji..."
+                                      val m = accessMode
+                                      scope.launch {
+                                          val r = withContext(Dispatchers.IO) { ShellAccess.test(m) }
+                                          accessInfo = r
+                                          appendLog("Uji akses ${m.name}: $r")
+                                      }
+                                  },
+                                  onRequestShizuku = {
+                                      if (!ShellAccess.shizukuRunning()) {
+                                          accessInfo = "Shizuku belum berjalan. Buka Shizuku dan mulai dulu."
+                                      } else {
+                                          ShellAccess.requestShizukuPermission()
+                                          accessInfo = "Izin diminta, setujui di dialog Shizuku lalu tekan UJI AKSES."
+                                      }
+                                  },
+                                  onRecordTap = {
+                                      val goHome = {
+                                          context.startActivity(
+                                              Intent(Intent.ACTION_MAIN)
+                                                  .addCategory(Intent.CATEGORY_HOME)
+                                                  .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                          )
+                                      }
+                                      val svc = NomadenAccessibilityService.instance
+                                      if (svc != null) {
+                                          svc.showTapRecorder()
+                                          appendLog("Perekam aktif: buka game, tekan REC lalu sentuh tombol X pop-up")
+                                          goHome()
+                                      } else {
+                                          val m = accessMode
+                                          scope.launch {
+                                              if (!Settings.canDrawOverlays(context) && m != AccessMode.NONE) {
+                                                  withContext(Dispatchers.IO) {
+                                                      ShellAccess.run(m, "appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow")
+                                                  }
+                                              }
+                                              if (Settings.canDrawOverlays(context)) {
+                                                  TapRecorderOverlay.showWithAppOverlay(context)
+                                                  appendLog("Perekam aktif (tanpa Accessibility): buka game, tekan REC lalu sentuh tombol X")
+                                                  goHome()
+                                              } else {
+                                                  appendLog("Izinkan 'Tampil di atas aplikasi lain' untuk NOMADEN, lalu tekan REKAM lagi")
+                                                  context.startActivity(
+                                                      Intent(
+                                                          Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                          Uri.parse("package:${context.packageName}")
+                                                      )
+                                                  )
+                                              }
+                                          }
+                                      }
+                                  },
+                                  onDeleteTap = {
+                                      val cleared = tapConfig.copy(enabled = false)
+                                      tapConfig = cleared
+                                      saveTapConfig(context, cleared)
+                                      appendLog("Titik tap dihapus (auto-tap mati)")
+                                  },
+                                  onReset = {
+                                      AutomationController.stop(silent = true)
+                                      status = "READY"
+                                      logs = listOf("NOMADEN siap")
+                                  }
+                              )
+                          }
+                      }
+                  }
+              }
+
+              if (picker) {
+                  AppPicker(
+                      apps = installed,
+                      loading = loadingApps,
+                      query = query,
+                      chosen = checked,
+                      onQuery = { query = it },
+                      onToggle = { pkg -> checked = if (pkg in checked) checked - pkg else checked + pkg },
+                      onSelectAll = { pkgs, select -> checked = if (select) checked + pkgs else checked - pkgs },
+                      onClearSelection = { checked = emptySet() },
+                      onDismiss = { picker = false },
+                      onAdd = {
+                          val chosenApps = installed.filter { it.packageName in checked }
+                          apps = (apps + chosenApps).distinctBy { it.packageName }
+                          saveApps(context, selected, apps)
+                          appendLog("${chosenApps.size} aplikasi ditambahkan ke Workspace $selected")
+                          picker = false
+                      }
+                  )
+              }
+
+              if (delPicker) {
+                  AppPicker(
+                      apps = apps,
+                      loading = false,
+                      title = "Hapus data aplikasi",
+                      confirmLabel = "HAPUS",
+                      confirmColor = RED,
+                      query = delQuery,
+                      chosen = delChecked,
+                      onQuery = { delQuery = it },
+                      onToggle = { pkg -> delChecked = if (pkg in delChecked) delChecked - pkg else delChecked + pkg },
+                      onSelectAll = { pkgs, select -> delChecked = if (select) delChecked + pkgs else delChecked - pkgs },
+                      onClearSelection = { delChecked = emptySet() },
+                      onDismiss = { delPicker = false },
+                      onAdd = {
+                          if (delChecked.isNotEmpty()) {
+                              delPicker = false
+                              delConfirm = true
+                          }
+                      }
+                  )
+              }
+
+              if (delConfirm) {
+                  AlertDialog(
+                      onDismissRequest = { delConfirm = false },
+                      containerColor = CARD,
+                      title = { Text("Hapus data?", color = TXT, fontWeight = FontWeight.Bold) },
+                      text = {
+                          Text(
+                              "Semua data (login, cache, pengaturan) dari ${delChecked.size} aplikasi akan dihapus permanen dan tidak bisa dibatalkan.",
+                              color = MUTED
+                          )
+                      },
+                      confirmButton = {
+                          TextButton(onClick = {
+                              val targets = apps.filter { it.packageName in delChecked }
+                              val m = accessMode
+                              delConfirm = false
+                              scope.launch {
+                                  appendLog("Hapus data ${targets.size} aplikasi (mode ${m.name})")
+                                  targets.forEach { app ->
+                                      val r = withContext(Dispatchers.IO) {
+                                          ShellAccess.clearData(context.packageName, m, app.packageName)
+                                      }
+                                      appendLog(if (r.ok) "✓ Data ${app.label} dihapus" else "✗ ${app.label}: ${r.output}")
+                                  }
+                                  appendLog("Hapus data selesai")
+                              }
+                          }) { Text("HAPUS SEMUA", color = RED) }
+                      },
+                      dismissButton = { TextButton(onClick = { delConfirm = false }) { Text("BATAL", color = MUTED) } }
+                  )
+              }
+          }
+
+          @Composable
+          private fun DelaySection(delays: List<Int>, onDelayChange: (Int, Int) -> Unit) {
+              Panel {
+                  delays.forEachIndexed { idx, value ->
+                      if (idx > 0) HorizontalDivider(color = CARD2)
+                      DelayControl("Delay putaran ${idx + 1}", value) { onDelayChange(idx, it) }
+                  }
+              }
+          }
+
+          @Composable
+          private fun Dashboard(
+              count: Int,
+              selected: Int,
+              appCount: Int,
+              status: String,
+              delays: List<Int>,
+              logs: List<String>,
+              onWorkspace: () -> Unit,
+              onAdd: () -> Unit,
+              onDelayChange: (Int, Int) -> Unit,
+              onStart: () -> Unit,
+              onPause: () -> Unit,
+              onStop: () -> Unit
+          ) {
+              val isGood = status.startsWith("RUNNING") || status == "DONE" || status == "READY"
+              val badgeColor = if (isGood) GREEN else if (status == "PAUSED") AMBER else RED
+              val badgeBg = if (isGood) Color(0xFF183324) else if (status == "PAUSED") Color(0xFF332918) else Color(0xFF33181E)
+
+              LazyColumn(
+                  Modifier.fillMaxSize(),
+                  contentPadding = PaddingValues(16.dp),
+                  verticalArrangement = Arrangement.spacedBy(14.dp)
+              ) {
+                  item {
+                      Row(verticalAlignment = Alignment.CenterVertically) {
+                          Column(Modifier.weight(1f)) {
+                              Text("NOMADEN", color = TXT, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+                              Text("VIRTUAL APP SPACE", color = PURPLE, fontSize = 10.sp, letterSpacing = 2.sp)
+                          }
+                          Surface(color = badgeBg, shape = RoundedCornerShape(30.dp)) {
+                              Text(
+                                  "●  $status",
+                                  color = badgeColor,
+                                  fontSize = 10.sp,
+                                  fontWeight = FontWeight.Bold,
+                                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                              )
+                          }
+                      }
+                  }
+                  item {
+                      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                          Stat("WORKSPACE", "$count", "Total tersedia", Modifier.weight(1f))
+                          Stat("APLIKASI", "$appCount", "Workspace $selected", Modifier.weight(1f))
+                      }
+                  }
+                  item {
+                      Heading("Workspace aktif", "Kelola ruang aplikasi")
+                      Panel {
+                          Row(verticalAlignment = Alignment.CenterVertically) {
+                              Box(
+                                  Modifier.size(48.dp).background(PURPLE_DARK, RoundedCornerShape(14.dp)),
+                                  contentAlignment = Alignment.Center
+                              ) { Text("W$selected", color = PURPLE, fontWeight = FontWeight.Bold) }
+                              Spacer(Modifier.width(12.dp))
+                              Column(Modifier.weight(1f)) {
+                                  Text("Workspace $selected", color = TXT, fontWeight = FontWeight.Bold)
+                                  Text("$appCount aplikasi tersimpan", color = MUTED, fontSize = 11.sp)
+                              }
+                              Button(onClick = onWorkspace, colors = ButtonDefaults.buttonColors(containerColor = PURPLE)) {
+                                  Text("Kelola")
+                              }
+                          }
+                      }
+                  }
+                  item {
+                      Heading("Konfigurasi", "Pengaturan waktu")
+                      DelaySection(delays, onDelayChange)
+                  }
+                  item {
+                      Heading("Aplikasi", "Daftar Workspace $selected")
+                      Panel {
+                          Row(verticalAlignment = Alignment.CenterVertically) {
+                              Column(Modifier.weight(1f)) {
+                                  Text("$appCount aplikasi", color = TXT, fontWeight = FontWeight.Bold)
+                                  Text("Aplikasi pilihan workspace", color = MUTED, fontSize = 11.sp)
+                              }
+                              Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = PURPLE)) {
+                                  Text("+ Tambah")
+                              }
+                          }
+                      }
+                  }
+                  item {
+                      Heading("Kontrol", "Panel kontrol")
+                      Panel {
+                          Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                              Button(onClick = onStart, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = PURPLE)) {
+                                  Text(if (status == "PAUSED") "RESUME" else "START")
+                              }
+                              Button(onClick = onPause, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = CARD2)) {
+                                  Text("PAUSE")
+                              }
+                              Button(onClick = onStop, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = RED)) {
+                                  Text("STOP")
+                              }
+                          }
+                          Text(
+                              "Menjalankan Putaran 1 (${delays[0]} dtk) → Putaran 2 (${delays[1]} dtk) → Putaran 3 (${delays[2]} dtk) → Berhenti di aplikasi terakhir.",
+                              color = MUTED,
+                              fontSize = 10.sp
+                          )
+                      }
+                  }
+                  item {
+                      Heading("Aktivitas terbaru", "Log ringkas")
+                      Panel {
+                          logs.takeLast(3).reversed().forEach { Text("• $it", color = MUTED, fontSize = 11.sp) }
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          private fun Workspace(
+              count: Int,
+              selected: Int,
+              apps: List<AppItem>,
+              onCount: (Int) -> Unit,
+              onSelect: (Int) -> Unit,
+              onAdd: () -> Unit,
+              onDeleteData: () -> Unit,
+              onMoveUp: (Int) -> Unit,
+              onMoveDown: (Int) -> Unit,
+              onRemove: (AppItem) -> Unit
+          ) {
+              LazyColumn(
+                  Modifier.fillMaxSize(),
+                  contentPadding = PaddingValues(16.dp),
+                  verticalArrangement = Arrangement.spacedBy(11.dp)
+              ) {
+                  item { Header("Workspace", "Kelola ruang dan aplikasi") }
+                  item {
+                      Heading("Jumlah workspace", "Pilih konfigurasi")
+                      Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                          listOf(5, 10, 15, 20, 25).forEach { n ->
+                              FilterChip(selected = count == n, onClick = { onCount(n) }, label = { Text("$n") })
+                          }
+                      }
+                  }
+                  item { Heading("Daftar workspace", "Pilih workspace") }
+                  items((1..count).toList()) { n ->
+                      val active = selected == n
+                      Card(
+                          Modifier.fillMaxWidth().clickable { onSelect(n) },
+                          colors = CardDefaults.cardColors(containerColor = if (active) PURPLE_DARK else CARD),
+                          shape = RoundedCornerShape(15.dp)
+                      ) {
+                          Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                              Box(
+                                  Modifier.size(42.dp).background(if (active) PURPLE else CARD2, RoundedCornerShape(12.dp)),
+                                  contentAlignment = Alignment.Center
+                              ) { Text("W$n", color = TXT, fontWeight = FontWeight.Bold) }
+                              Spacer(Modifier.width(10.dp))
+                              Column(Modifier.weight(1f)) {
+                                  Text("Workspace $n", color = TXT, fontWeight = FontWeight.Bold)
+                                  Text(if (active) "Dipilih" else "Tap untuk memilih", color = MUTED, fontSize = 11.sp)
+                              }
+                              Text(if (active) "✓" else "›", color = PURPLE, fontSize = 20.sp)
+                          }
+                      }
+                  }
+                  item {
+                      Heading("Aplikasi Workspace $selected", "${apps.size} aplikasi")
+                      Panel {
+                          Row(verticalAlignment = Alignment.CenterVertically) {
+                              Text("Daftar aplikasi", color = TXT, modifier = Modifier.weight(1f))
+                              TextButton(onClick = onDeleteData, enabled = apps.isNotEmpty()) {
+                                  Text("HAPUS DATA", color = if (apps.isNotEmpty()) RED else MUTED, fontSize = 11.sp)
+                              }
+                              Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = PURPLE)) {
+                                  Text("+ Tambah")
+                              }
+                          }
+                      }
+                  }
+                  itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
+                      Panel {
+                          Row(verticalAlignment = Alignment.CenterVertically) {
+                              Text("${index + 1}.", color = PURPLE, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                              Spacer(Modifier.width(8.dp))
+                              Column(Modifier.weight(1f)) {
+                                  Text(app.label, color = TXT, fontWeight = FontWeight.SemiBold)
+                                  Text(app.packageName, color = MUTED, fontSize = 10.sp)
+                              }
+                              IconButton(onClick = { onMoveUp(index) }, enabled = index > 0) {
+                                  Text("↑", color = if (index > 0) TXT else CARD2)
+                              }
+                              IconButton(onClick = { onMoveDown(index) }, enabled = index < apps.lastIndex) {
+                                  Text("↓", color = if (index < apps.lastIndex) TXT else CARD2)
+                              }
+                              TextButton(onClick = { onRemove(app) }) { Text("HAPUS", color = RED, fontSize = 11.sp) }
+                          }
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          private fun LogScreen(logs: List<String>, onClear: () -> Unit) {
+              Column(Modifier.fillMaxSize().padding(16.dp)) {
+                  Header("Activity Log", "Riwayat aktivitas NOMADEN")
+                  Panel(Modifier.weight(1f)) {
+                      Row(verticalAlignment = Alignment.CenterVertically) {
+                          Text("LOG (${logs.size})", color = TXT, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                          TextButton(onClick = onClear) { Text("CLEAR", color = PURPLE) }
+                      }
+                      LazyColumn(Modifier.weight(1f, fill = false)) {
+                          items(logs.reversed()) {
+                              Text("• $it", color = MUTED, fontSize = 12.sp)
+                              Spacer(Modifier.height(7.dp))
+                              HorizontalDivider(color = CARD2)
+                          }
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          private fun SettingsScreen(
+              accessibilityEnabled: Boolean,
+              serviceConnected: Boolean,
+              onOpenAccessibility: () -> Unit,
+              onRefreshAccessibility: () -> Unit,
+              delays: List<Int>,
+              onDelayChange: (Int, Int) -> Unit,
+              tapConfig: TapConfig,
+              onSaveTap: (TapConfig) -> Unit,
+              accessMode: AccessMode,
+              accessInfo: String,
+              onAccessMode: (AccessMode) -> Unit,
+              onTestAccess: () -> Unit,
+              onRequestShizuku: () -> Unit,
+              onRecordTap: () -> Unit,
+              onDeleteTap: () -> Unit,
+              onReset: () -> Unit
+          ) {
+              LazyColumn(
+                  Modifier.fillMaxSize(),
+                  contentPadding = PaddingValues(16.dp),
+                  verticalArrangement = Arrangement.spacedBy(13.dp)
+              ) {
+                  item { Header("Settings", "Pengaturan NOMADEN") }
+                  item {
+                      Panel {
+                          Text("Accessibility Service", color = TXT, fontWeight = FontWeight.Bold)
+                          Row(verticalAlignment = Alignment.CenterVertically) {
+                              Box(Modifier.size(12.dp).background(if (accessibilityEnabled) GREEN else RED, RoundedCornerShape(50)))
+                              Spacer(Modifier.width(8.dp))
+                              Text(
+                                  if (accessibilityEnabled) "ACTIVE" else "INACTIVE",
+                                  color = if (accessibilityEnabled) GREEN else RED,
+                                  fontWeight = FontWeight.Bold
+                              )
+                          }
+                          Text(
+                              if (accessibilityEnabled) "Accessibility permission: ENABLED" else "Accessibility permission: DISABLED",
+                              color = MUTED,
+                              fontSize = 12.sp
+                          )
+                          Text(
+                              if (serviceConnected) "Service connection: CONNECTED" else "Service connection: NOT CONNECTED",
+                              color = if (serviceConnected) GREEN else AMBER,
+                              fontSize = 12.sp,
+                              fontWeight = FontWeight.Bold
+                          )
+                          Text("Diagnostics membedakan izin Android dan koneksi service yang terdeteksi.", color = MUTED, fontSize = 11.sp)
+                          Button(onClick = onOpenAccessibility, colors = ButtonDefaults.buttonColors(containerColor = PURPLE)) {
+                              Text("BUKA PENGATURAN ACCESSIBILITY")
+                          }
+                          TextButton(onClick = onRefreshAccessibility) { Text("PERBARUI STATUS", color = PURPLE) }
+                      }
+                  }
+                  item {
+                      Heading("Akses sistem", "Root / ADB untuk hapus data aplikasi")
+                      AccessSection(accessMode, accessInfo, onAccessMode, onTestAccess, onRequestShizuku)
+                  }
+                  item {
+                      Heading("Pengaturan waktu", "Durasi tiap putaran")
+                      DelaySection(delays, onDelayChange)
+                  }
+                  item {
+                      Heading("Auto-tap pop-up", "Rekam titik langsung dari layar")
+                      TapConfigSection(tapConfig, onSaveTap, onRecordTap, onDeleteTap)
+                  }
+                  item {
+                      Panel {
+                          Text("Diagnostics", color = TXT, fontWeight = FontWeight.Bold)
+                          Text("Package: com.only.nomaden", color = MUTED, fontSize = 12.sp)
+                          Text("Android SDK: ${Build.VERSION.SDK_INT}", color = MUTED, fontSize = 12.sp)
+                      }
+                  }
+                  item {
+                      Panel {
+                          Text("Tentang aplikasi", color = TXT, fontWeight = FontWeight.Bold)
+                          Text("NOMADEN", color = PURPLE, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                          Text("Workspace manager • Service diagnostics", color = MUTED, fontSize = 12.sp)
+                      }
+                  }
+                  item {
+                      Button(onClick = onReset, colors = ButtonDefaults.buttonColors(containerColor = RED)) {
+                          Text("Reset status & log")
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          private fun AppPickRow(app: AppItem, isChecked: Boolean, onToggle: (String) -> Unit) {
+              Row(
+                  Modifier.fillMaxWidth().clickable { onToggle(app.packageName) }.padding(vertical = 5.dp),
+                  verticalAlignment = Alignment.CenterVertically
+              ) {
+                  Checkbox(checked = isChecked, onCheckedChange = { onToggle(app.packageName) })
+                  Column(Modifier.weight(1f)) {
+                      Text(app.label, color = TXT, fontWeight = FontWeight.SemiBold)
+                      Text(app.packageName, color = MUTED, fontSize = 10.sp)
+                  }
+              }
+          }
+
+          @Composable
+          private fun AppPicker(
+              apps: List<AppItem>,
+              loading: Boolean,
+              title: String = "Pilih aplikasi",
+              confirmLabel: String = "TAMBAH",
+              confirmColor: Color = PURPLE,
+              query: String,
+              chosen: Set<String>,
+              onQuery: (String) -> Unit,
+              onToggle: (String) -> Unit,
+              onSelectAll: (Set<String>, Boolean) -> Unit,
+              onClearSelection: () -> Unit,
+              onDismiss: () -> Unit,
+              onAdd: () -> Unit
+          ) {
+              val filtered = remember(apps, query) {
+                  if (query.isBlank()) apps
+                  else apps.filter { it.label.contains(query, true) || it.packageName.contains(query, true) }
+              }
+              val filteredPkgs = remember(filtered) { filtered.map { it.packageName }.toSet() }
+              val allFilteredSelected = remember(filteredPkgs, chosen) {
+                  filtered.isNotEmpty() && filteredPkgs.all { it in chosen }
+              }
+
+              AlertDialog(
+                  onDismissRequest = onDismiss,
+                  containerColor = CARD,
+                  title = { Text(title, color = TXT, fontWeight = FontWeight.Bold) },
+                  text = {
+                      Column(Modifier.fillMaxWidth().heightIn(max = 500.dp)) {
+                          OutlinedTextField(
+                              value = query,
+                              onValueChange = onQuery,
+                              modifier = Modifier.fillMaxWidth(),
+                              singleLine = true,
+                              label = { Text("Cari aplikasi") },
+                              colors = OutlinedTextFieldDefaults.colors(
+                                  focusedTextColor = TXT,
+                                  unfocusedTextColor = TXT,
+                                  focusedBorderColor = PURPLE,
+                                  unfocusedBorderColor = MUTED,
+                                  cursorColor = PURPLE
+                              )
+                          )
+                          Spacer(Modifier.height(6.dp))
+                          Row(
+                              Modifier.fillMaxWidth(),
+                              verticalAlignment = Alignment.CenterVertically,
+                              horizontalArrangement = Arrangement.SpaceBetween
+                          ) {
+                              Row(
+                                  Modifier.weight(1f).clickable(enabled = filtered.isNotEmpty()) {
+                                      onSelectAll(filteredPkgs, !allFilteredSelected)
+                                  },
+                                  verticalAlignment = Alignment.CenterVertically
+                              ) {
+                                  Checkbox(
+                                      checked = allFilteredSelected,
+                                      enabled = filtered.isNotEmpty(),
+                                      onCheckedChange = { onSelectAll(filteredPkgs, it) }
+                                  )
+                                  Text(
+                                      text = if (query.isBlank()) "Pilih semua (${chosen.size}/${apps.size})"
+                                      else "Pilih hasil filter (${filtered.size})",
+                                      color = if (filtered.isNotEmpty()) TXT else MUTED,
+                                      fontSize = 12.sp,
+                                      fontWeight = FontWeight.SemiBold
+                                  )
+                              }
+                              if (chosen.isNotEmpty()) {
+                                  TextButton(onClick = onClearSelection) { Text("RESET", color = PURPLE, fontSize = 11.sp) }
+                              }
+                          }
+                          Spacer(Modifier.height(4.dp))
+                          if (loading && apps.isEmpty()) {
+                              Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                  CircularProgressIndicator(color = PURPLE)
+                              }
+                          } else {
+                              LazyColumn(Modifier.weight(1f)) {
+                                  items(filtered, key = { it.packageName }, contentType = { "app" }) { app ->
+                                      AppPickRow(app, app.packageName in chosen, onToggle)
+                                  }
+                              }
+                          }
+                      }
+                  },
+                  confirmButton = { TextButton(onClick = onAdd) { Text("$confirmLabel ${chosen.size}", color = confirmColor) } },
+                  dismissButton = { TextButton(onClick = onDismiss) { Text("BATAL", color = MUTED) } }
+              )
+          }
+
+          @Composable
+          private fun Header(title: String, subtitle: String) {
+              Column(Modifier.padding(bottom = 5.dp)) {
+                  Text(title, color = TXT, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                  Text(subtitle, color = MUTED, fontSize = 12.sp)
+              }
+          }
+
+          @Composable
+          private fun Heading(title: String, subtitle: String) {
+              Column(Modifier.padding(bottom = 5.dp)) {
+                  Text(title, color = TXT, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                  Text(subtitle, color = MUTED, fontSize = 11.sp)
+              }
+          }
+
+          @Composable
+          private fun Stat(title: String, value: String, subtitle: String, modifier: Modifier = Modifier) {
+              Card(modifier, colors = CardDefaults.cardColors(containerColor = CARD), shape = RoundedCornerShape(16.dp)) {
+                  Column(Modifier.padding(14.dp)) {
+                      Text(title, color = MUTED, fontSize = 10.sp, letterSpacing = 1.sp)
+                      Text(value, color = TXT, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                      Text(subtitle, color = PURPLE, fontSize = 10.sp)
+                  }
+              }
+          }
+
+          @Composable
+          private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+              Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CARD), shape = RoundedCornerShape(17.dp)) {
+                  Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+              }
+          }
+
+          @Composable
+          private fun AccessSection(
+              mode: AccessMode,
+              info: String,
+              onMode: (AccessMode) -> Unit,
+              onTest: () -> Unit,
+              onRequestShizuku: () -> Unit
+          ) {
+              Panel {
+                  Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                      FilterChip(selected = mode == AccessMode.NONE, onClick = { onMode(AccessMode.NONE) }, label = { Text("Manual") })
+                      FilterChip(selected = mode == AccessMode.ROOT, onClick = { onMode(AccessMode.ROOT) }, label = { Text("Root") })
+                      FilterChip(selected = mode == AccessMode.ADB, onClick = { onMode(AccessMode.ADB) }, label = { Text("ADB") })
+                  }
+                  Text(
+                      info,
+                      color = if (info.startsWith("Root OK") || info.startsWith("ADB OK")) GREEN else MUTED,
+                      fontSize = 12.sp,
+                      fontWeight = FontWeight.SemiBold
+                  )
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                      Button(
+                          onClick = onTest,
+                          enabled = mode != AccessMode.NONE,
+                          colors = ButtonDefaults.buttonColors(containerColor = PURPLE)
+                      ) { Text("UJI AKSES") }
+                      if (mode == AccessMode.ADB) {
+                          Spacer(Modifier.width(8.dp))
+                          TextButton(onClick = onRequestShizuku) { Text("MINTA IZIN", color = PURPLE, fontSize = 12.sp) }
+                      }
+                  }
+                  Text(
+                      when (mode) {
+                          AccessMode.NONE -> "Tanpa akses sistem. Fitur Hapus data tidak aktif."
+                          AccessMode.ROOT -> "Tap dikirim lewat root (input tap) seperti Brevent, tanpa Accessibility. Izinkan NOMADEN di Magisk / KernelSU."
+                          AccessMode.ADB -> "Tap dikirim lewat ADB (input tap) seperti Brevent, tanpa Accessibility. Pasang Shizuku, mulai lewat Wireless debugging / adb, beri izin ke NOMADEN."
+                      },
+                      color = MUTED,
+                      fontSize = 11.sp
+                  )
+              }
+          }
+
+          @Composable
+          private fun NumberField(label: String, value: String, onChange: (String) -> Unit) {
+              OutlinedTextField(
+                  value = value,
+                  onValueChange = { onChange(it.filter { ch -> ch.isDigit() }.take(6)) },
+                  modifier = Modifier.fillMaxWidth(),
+                  singleLine = true,
+                  label = { Text(label) },
+                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                  colors = OutlinedTextFieldDefaults.colors(
+                      focusedTextColor = TXT,
+                      unfocusedTextColor = TXT,
+                      focusedBorderColor = PURPLE,
+                      unfocusedBorderColor = MUTED,
+                      focusedLabelColor = PURPLE,
+                      unfocusedLabelColor = MUTED,
+                      cursorColor = PURPLE
+                  )
+              )
+          }
+
+          @Composable
+          private fun TapConfigSection(
+              config: TapConfig,
+              onSave: (TapConfig) -> Unit,
+              onRecord: () -> Unit,
+              onDelete: () -> Unit
+          ) {
+              var x by remember(config) { mutableStateOf(config.x.toInt().toString()) }
+              var y by remember(config) { mutableStateOf(config.y.toInt().toString()) }
+              var interval by remember(config) { mutableStateOf(config.intervalMillis.toString()) }
+              var zoneWait by remember(config) { mutableStateOf(config.zoneWaitMillis.toString()) }
+              var saved by remember { mutableStateOf(false) }
+
+              Panel {
+                  Text(
+                      if (config.enabled) "Titik tap: (${config.x.toInt()}, ${config.y.toInt()})"
+                      else "Titik tap: dihapus — auto-tap mati",
+                      color = if (config.enabled) GREEN else AMBER,
+                      fontWeight = FontWeight.Bold,
+                      fontSize = 13.sp
+                  )
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                      Button(onClick = onRecord, colors = ButtonDefaults.buttonColors(containerColor = RED)) {
+                          Text("● REKAM TITIK")
+                      }
+                      Spacer(Modifier.width(8.dp))
+                      TextButton(onClick = onDelete, enabled = config.enabled) {
+                          Text("HAPUS", color = if (config.enabled) RED else MUTED, fontSize = 12.sp)
+                      }
+                  }
+                  Text(
+                      "Tekan REKAM, buka game sampai pop-up terlihat, tekan REC di bar melayang, sentuh tombol X, lalu SAVE.",
+                      color = MUTED,
+                      fontSize = 11.sp
+                  )
+                  HorizontalDivider(color = CARD2)
+                  NumberField("Koordinat X (px)", x) { x = it; saved = false }
+                  NumberField("Koordinat Y (px)", y) { y = it; saved = false }
+                  NumberField("Interval tap (ms)", interval) { interval = it; saved = false }
+                  NumberField("Tunggu Zone ID (ms)", zoneWait) { zoneWait = it; saved = false }
+                  Text(
+                      "Koordinat tombol X pop-up di layar HP kamu. 1000 ms = 1 detik.",
+                      color = MUTED,
+                      fontSize = 11.sp
+                  )
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                      Button(
+                          onClick = {
+                              val d = TapConfig()
+                              val coordX = (x.toIntOrNull() ?: d.x.toInt()).coerceIn(0, 10000).toFloat()
+                              val coordY = (y.toIntOrNull() ?: d.y.toInt()).coerceIn(0, 10000).toFloat()
+                              val newCfg = TapConfig(
+                                  x = coordX,
+                                  y = coordY,
+                                  intervalMillis = (interval.toLongOrNull() ?: d.intervalMillis).coerceIn(200L, 60_000L),
+                                  zoneWaitMillis = (zoneWait.toLongOrNull() ?: d.zoneWaitMillis).coerceIn(0L, 60_000L),
+                                  enabled = if (coordX != config.x || coordY != config.y) true else config.enabled
+                              )
+                              onSave(newCfg)
+                              x = newCfg.x.toInt().toString()
+                              y = newCfg.y.toInt().toString()
+                              interval = newCfg.intervalMillis.toString()
+                              zoneWait = newCfg.zoneWaitMillis.toString()
+                              saved = true
+                          },
+                          colors = ButtonDefaults.buttonColors(containerColor = PURPLE)
+                      ) { Text("SIMPAN") }
+                      if (saved) {
+                          Spacer(Modifier.width(10.dp))
+                          Text("✓ Tersimpan", color = GREEN, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          private fun DelayControl(label: String, value: Int, onChange: (Int) -> Unit) {
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                  Text(label, color = MUTED, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                  IconButton(onClick = { onChange(value - 1) }) { Text("−", color = TXT) }
+                  Text("$value detik", color = TXT, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                  IconButton(onClick = { onChange(value + 1) }) { Text("+", color = TXT) }
+              }
+          }
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/java/com/only/nomaden
+          cat > app/src/main/java/com/only/nomaden/NomadenAccessibilityService.kt <<'__NOMADEN_EOF__'
+          @file:Suppress("SpellCheckingInspection")
+
+          package com.only.nomaden
+
+          import android.accessibilityservice.AccessibilityService
+          import android.accessibilityservice.GestureDescription
+          import android.graphics.Bitmap
+          import android.graphics.Path
+          import android.os.Build
+          import android.util.Log
+          import android.view.Display
+          import android.view.accessibility.AccessibilityEvent
+          import com.google.mlkit.vision.common.InputImage
+          import com.google.mlkit.vision.text.TextRecognition
+          import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+          import java.util.concurrent.Executors
+          import kotlin.coroutines.resume
+          import kotlinx.coroutines.suspendCancellableCoroutine
+
+          class NomadenAccessibilityService : AccessibilityService() {
+
+              private val screenshotExecutor = Executors.newSingleThreadExecutor()
+              private val textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+              private var recorder: TapRecorderOverlay? = null
+
+              override fun onAccessibilityEvent(event: AccessibilityEvent?) { }
+
+              override fun onInterrupt() { }
+
+              override fun onServiceConnected() {
+                  super.onServiceConnected()
+                  instance = this
+                  isConnected = true
+              }
+
+              fun showTapRecorder() {
+                  val r = recorder ?: TapRecorderOverlay(this, android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY).also { recorder = it }
+                  r.show()
+              }
+
+              override fun onDestroy() {
+                  recorder?.hide()
+                  recorder = null
+                  isConnected = false
+                  instance = null
+                  AutomationController.stop(silent = true)
+                  screenshotExecutor.shutdownNow()
+                  textRecognizer.close()
+                  super.onDestroy()
+              }
+
+              fun tapAt(x: Float, y: Float, durationMs: Long = 80L): Boolean {
+                  val path = Path().apply { moveTo(x, y) }
+                  val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
+                  val gesture = GestureDescription.Builder().addStroke(stroke).build()
+                  Log.d("NomadenGesture", "Tap at ($x, $y)")
+                  return dispatchGesture(gesture, null, null)
+              }
+
+              suspend fun detectZoneIdFromScreen(): String? {
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+
+                  val bitmap = takeScreenBitmap() ?: return null
+                  return try {
+                      extractZoneId(bitmap)
+                  } finally {
+                      bitmap.recycle()
+                  }
+              }
+
+              private suspend fun takeScreenBitmap(): Bitmap? = suspendCancellableCoroutine { cont ->
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                      cont.resume(null)
+                      return@suspendCancellableCoroutine
+                  }
+                  takeScreenshot(
+                      Display.DEFAULT_DISPLAY,
+                      screenshotExecutor,
+                      object : TakeScreenshotCallback {
+                          override fun onSuccess(screenshot: ScreenshotResult) {
+                              val hwBuffer = screenshot.hardwareBuffer
+                              val colorSpace = screenshot.colorSpace
+                              val swBitmap = Bitmap.wrapHardwareBuffer(hwBuffer, colorSpace)
+                                  ?.copy(Bitmap.Config.ARGB_8888, false)
+                              hwBuffer.close()
+                              if (cont.isActive) cont.resume(swBitmap)
+                          }
+
+                          override fun onFailure(errorCode: Int) {
+                              Log.w("NomadenOCR", "takeScreenshot gagal: $errorCode")
+                              if (cont.isActive) cont.resume(null)
+                          }
+                      }
+                  )
+              }
+
+              private suspend fun extractZoneId(bitmap: Bitmap): String? = suspendCancellableCoroutine { cont ->
+                  val image = InputImage.fromBitmap(bitmap, 0)
+                  val zoneRegex = Regex("""Zone\s*ID\s*[:=]\s*(\d+)""", RegexOption.IGNORE_CASE)
+
+                  textRecognizer.process(image)
+                      .addOnSuccessListener { visionText ->
+                          val match = zoneRegex.find(visionText.text)
+                          val zoneId = match?.groupValues?.getOrNull(1)
+                          if (cont.isActive) cont.resume(zoneId)
+                      }
+                      .addOnFailureListener { e ->
+                          Log.w("NomadenOCR", "OCR gagal: ${e.message}")
+                          if (cont.isActive) cont.resume(null)
+                      }
+              }
+
+              companion object {
+                  @Volatile
+                  var isConnected: Boolean = false
+                      private set
+
+                  @Volatile
+                  var instance: NomadenAccessibilityService? = null
+                      private set
+              }
+          }
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/java/com/only/nomaden
+          cat > app/src/main/java/com/only/nomaden/ShellAccess.kt <<'__NOMADEN_EOF__'
+          package com.only.nomaden
+
+          import android.content.pm.PackageManager
+          import rikka.shizuku.Shizuku
+
+          /** Mode akses sistem: NONE = manual, ROOT = su, ADB = lewat Shizuku (shell/adb). */
+          enum class AccessMode { NONE, ROOT, ADB }
+
+          object ShellAccess {
+
+              data class Result(val ok: Boolean, val output: String)
+
+              private val PKG_REGEX = Regex("^[A-Za-z0-9._]+$")
+              private const val SHIZUKU_REQUEST_CODE = 1001
+
+              fun shizukuRunning(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+
+              fun shizukuGranted(): Boolean = runCatching {
+                  Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+              }.getOrDefault(false)
+
+              fun requestShizukuPermission() {
+                  runCatching { Shizuku.requestPermission(SHIZUKU_REQUEST_CODE) }
+              }
+
+              fun run(mode: AccessMode, command: String): Result = when (mode) {
+                  AccessMode.NONE -> Result(false, "Mode akses belum dipilih (Settings > Akses sistem)")
+                  AccessMode.ROOT -> runRoot(command)
+                  AccessMode.ADB -> runShizuku(command)
+              }
+
+              private fun runRoot(command: String): Result = runCatching {
+                  val process = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
+                  collect(process)
+              }.getOrElse { Result(false, "su tidak tersedia: ${it.message}") }
+
+              private fun shizukuProcess(command: String): Process {
+                  // newProcess bersifat private di Shizuku API 13, dipanggil lewat reflection.
+                  val method = Shizuku::class.java.getDeclaredMethod(
+                      "newProcess",
+                      Array<String>::class.java,
+                      Array<String>::class.java,
+                      String::class.java
+                  )
+                  method.isAccessible = true
+                  return method.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
+              }
+
+              private fun runShizuku(command: String): Result {
+                  if (!shizukuRunning()) return Result(false, "Shizuku belum berjalan")
+                  if (!shizukuGranted()) return Result(false, "Izin Shizuku belum diberikan")
+                  return runCatching { collect(shizukuProcess(command)) }
+                      .getOrElse { Result(false, "Shizuku gagal: ${it.cause?.message ?: it.message}") }
+              }
+
+              /** Screenshot PNG lewat shell (screencap -p), tanpa Accessibility. */
+              fun screenshotPng(mode: AccessMode): ByteArray? {
+                  val process = runCatching {
+                      when (mode) {
+                          AccessMode.NONE -> null
+                          AccessMode.ROOT -> ProcessBuilder("su", "-c", "screencap -p").start()
+                          AccessMode.ADB ->
+                              if (shizukuRunning() && shizukuGranted()) shizukuProcess("screencap -p") else null
+                      }
+                  }.getOrNull() ?: return null
+                  return runCatching {
+                      val bytes = process.inputStream.readBytes()
+                      process.waitFor()
+                      if (bytes.size > 1000) bytes else null
+                  }.getOrNull()
+              }
+
+              private fun collect(process: Process): Result {
+                  val out = process.inputStream.bufferedReader().readText()
+                  val err = runCatching { process.errorStream.bufferedReader().readText() }.getOrDefault("")
+                  val code = process.waitFor()
+                  return Result(code == 0, (out + err).trim())
+              }
+
+              fun test(mode: AccessMode): String = when (mode) {
+                  AccessMode.NONE -> "Mode manual: tidak ada akses sistem"
+                  AccessMode.ROOT -> {
+                      val r = runRoot("id")
+                      if (r.ok && r.output.contains("uid=0")) "Root OK (uid=0)" else "Root tidak tersedia: ${r.output}"
+                  }
+                  AccessMode.ADB -> when {
+                      !shizukuRunning() -> "Shizuku belum berjalan. Buka Shizuku, mulai lewat Wireless debugging / adb."
+                      !shizukuGranted() -> "Izin Shizuku belum diberikan. Tekan MINTA IZIN."
+                      else -> {
+                          val r = runShizuku("id")
+                          if (r.ok) "ADB OK (${r.output.take(40)})" else "ADB gagal: ${r.output}"
+                      }
+                  }
+              }
+
+              /** Hapus semua data aplikasi (setara Clear data). */
+              fun clearData(ownPackage: String, mode: AccessMode, pkg: String): Result {
+                  if (pkg == ownPackage) return Result(false, "Data NOMADEN sendiri tidak boleh dihapus")
+                  if (!PKG_REGEX.matches(pkg)) return Result(false, "Nama package tidak valid")
+                  val r = run(mode, "pm clear $pkg")
+                  return Result(r.output.contains("Success", ignoreCase = true), r.output)
+              }
+          }
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/java/com/only/nomaden
+          cat > app/src/main/java/com/only/nomaden/TapRecorderOverlay.kt <<'__NOMADEN_EOF__'
+          package com.only.nomaden
+
+          import android.annotation.SuppressLint
+          import android.content.Context
+          import android.graphics.Canvas
+          import android.graphics.Color
+          import android.graphics.Paint
+          import android.graphics.PixelFormat
+          import android.graphics.drawable.GradientDrawable
+          import android.os.Build
+          import android.view.Gravity
+          import android.view.MotionEvent
+          import android.view.View
+          import android.view.WindowManager
+          import android.widget.Button
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import android.widget.Toast
+
+          /**
+           * Perekam titik tap ala "rekam layar": bar kecil melayang dengan tombol merah REC,
+           * lalu SAVE / CANCEL / DELETE. Sentuh layar di posisi tombol X pop-up untuk merekam titiknya.
+           */
+          class TapRecorderOverlay(private val service: Context, private val windowType: Int) {
+
+              private val wm = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+              private val prefs = service.getSharedPreferences("nomaden_storage", Context.MODE_PRIVATE)
+              private val density = service.resources.displayMetrics.density
+
+              private var capture: CaptureView? = null
+              private var panel: LinearLayout? = null
+              private var info: TextView? = null
+              private var saveBtn: Button? = null
+
+              private var pickedX = -1f
+              private var pickedY = -1f
+
+              private fun dp(v: Int) = (v * density).toInt()
+
+              fun show() {
+                  if (panel != null) return
+                  addPanel()
+              }
+
+              fun hide() {
+                  capture?.let { runCatching { wm.removeView(it) } }
+                  panel?.let { runCatching { wm.removeView(it) } }
+                  capture = null
+                  panel = null
+                  info = null
+                  saveBtn = null
+                  pickedX = -1f
+                  pickedY = -1f
+              }
+
+              private fun overlayType() = windowType
+
+              private fun panelParams() = WindowManager.LayoutParams(
+                  WindowManager.LayoutParams.WRAP_CONTENT,
+                  WindowManager.LayoutParams.WRAP_CONTENT,
+                  overlayType(),
+                  WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                  PixelFormat.TRANSLUCENT
+              ).apply {
+                  gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                  y = dp(40)
+              }
+
+              private fun captureParams() = WindowManager.LayoutParams(
+                  WindowManager.LayoutParams.MATCH_PARENT,
+                  WindowManager.LayoutParams.MATCH_PARENT,
+                  overlayType(),
+                  WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                      WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                      WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                  PixelFormat.TRANSLUCENT
+              ).apply {
+                  gravity = Gravity.TOP or Gravity.START
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                      layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                  } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                      layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                  }
+              }
+
+              private fun pill(color: Int, radius: Int = 22) = GradientDrawable().apply {
+                  setColor(color)
+                  cornerRadius = dp(radius).toFloat()
+              }
+
+              private fun makeButton(label: String, color: Int, onClick: () -> Unit) = Button(service).apply {
+                  text = label
+                  setTextColor(Color.WHITE)
+                  textSize = 11f
+                  isAllCaps = false
+                  minWidth = 0
+                  minimumWidth = 0
+                  minHeight = 0
+                  minimumHeight = 0
+                  setPadding(dp(12), dp(8), dp(12), dp(8))
+                  background = pill(color)
+                  setOnClickListener { onClick() }
+                  layoutParams = LinearLayout.LayoutParams(
+                      LinearLayout.LayoutParams.WRAP_CONTENT,
+                      LinearLayout.LayoutParams.WRAP_CONTENT
+                  ).apply { marginStart = dp(4); marginEnd = dp(4) }
+              }
+
+              private fun addPanel() {
+                  val root = LinearLayout(service).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER_HORIZONTAL
+                      setPadding(dp(10), dp(8), dp(10), dp(8))
+                      background = pill(0xE6171A23.toInt(), 18)
+                  }
+
+                  val infoView = TextView(service).apply {
+                      setTextColor(Color.WHITE)
+                      textSize = 11f
+                      gravity = Gravity.CENTER
+                      text = "Buka game sampai pop-up terlihat, lalu tekan REC"
+                  }
+                  root.addView(infoView)
+
+                  val row = LinearLayout(service).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER
+                      setPadding(0, dp(8), 0, 0)
+                  }
+                  row.addView(makeButton("● REC", 0xFFE53935.toInt()) { startCapture() })
+                  val save = makeButton("SAVE", 0xFF2E7D32.toInt()) { save() }
+                  save.isEnabled = false
+                  save.alpha = 0.4f
+                  row.addView(save)
+                  row.addView(makeButton("CANCEL", 0xFF5A5F73.toInt()) { hide() })
+                  row.addView(makeButton("DELETE", 0xFFB71C1C.toInt()) { delete() })
+                  root.addView(row)
+
+                  panel = root
+                  info = infoView
+                  saveBtn = save
+                  wm.addView(root, panelParams())
+              }
+
+              private fun startCapture() {
+                  pickedX = -1f
+                  pickedY = -1f
+                  setSaveEnabled(false)
+                  info?.text = "Sentuh posisi tombol X pop-up di layar"
+
+                  if (capture == null) {
+                      val view = CaptureView(service) { x, y ->
+                          pickedX = x
+                          pickedY = y
+                          info?.text = "Titik: (${x.toInt()}, ${y.toInt()}) — tekan SAVE"
+                          setSaveEnabled(true)
+                      }
+                      capture = view
+                      wm.addView(view, captureParams())
+                      // panel dipasang ulang agar tetap berada di atas layer sentuh
+                      panel?.let { p ->
+                          runCatching { wm.removeView(p) }
+                          wm.addView(p, panelParams())
+                      }
+                  } else {
+                      capture?.clearPoint()
+                  }
+              }
+
+              private fun setSaveEnabled(enabled: Boolean) {
+                  saveBtn?.isEnabled = enabled
+                  saveBtn?.alpha = if (enabled) 1f else 0.4f
+              }
+
+              private fun save() {
+                  if (pickedX < 0f || pickedY < 0f) return
+                  prefs.edit()
+                      .putFloat("tap_x", pickedX)
+                      .putFloat("tap_y", pickedY)
+                      .putBoolean("tap_enabled", true)
+                      .apply()
+                  Toast.makeText(service, "Titik tap tersimpan (${pickedX.toInt()}, ${pickedY.toInt()})", Toast.LENGTH_SHORT).show()
+                  hide()
+              }
+
+              private fun delete() {
+                  prefs.edit().putBoolean("tap_enabled", false).apply()
+                  Toast.makeText(service, "Titik tap dihapus (auto-tap mati)", Toast.LENGTH_SHORT).show()
+                  hide()
+              }
+
+              companion object {
+                  private var appOverlay: TapRecorderOverlay? = null
+
+                  @Suppress("DEPRECATION")
+                  private fun appOverlayType() =
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                      else WindowManager.LayoutParams.TYPE_PHONE
+
+                  /** Perekam tanpa Accessibility: butuh izin "Tampil di atas aplikasi lain". */
+                  fun showWithAppOverlay(context: Context) {
+                      val ctx = context.applicationContext
+                      val o = appOverlay ?: TapRecorderOverlay(ctx, appOverlayType()).also { appOverlay = it }
+                      o.show()
+                  }
+              }
+
+              @SuppressLint("ViewConstructor")
+              private class CaptureView(
+                  context: Context,
+                  private val onPick: (Float, Float) -> Unit
+              ) : View(context) {
+
+                  private val density = resources.displayMetrics.density
+                  private var px = -1f
+                  private var py = -1f
+
+                  private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      style = Paint.Style.STROKE
+                      strokeWidth = 3f * density
+                      color = 0xFFE53935.toInt()
+                  }
+                  private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      style = Paint.Style.FILL
+                      color = 0xFFE53935.toInt()
+                  }
+                  private val hint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.WHITE
+                      textSize = 16f * density
+                      textAlign = Paint.Align.CENTER
+                  }
+
+                  fun clearPoint() {
+                      px = -1f
+                      py = -1f
+                      invalidate()
+                  }
+
+                  override fun onDraw(canvas: Canvas) {
+                      canvas.drawColor(0x44000000)
+                      if (px < 0f) {
+                          canvas.drawText("Sentuh tombol X pop-up", width / 2f, height / 2f, hint)
+                      } else {
+                          val r = 18f * density
+                          canvas.drawCircle(px, py, r, ring)
+                          canvas.drawCircle(px, py, 4f * density, dot)
+                          canvas.drawLine(px - r * 1.6f, py, px + r * 1.6f, py, ring)
+                          canvas.drawLine(px, py - r * 1.6f, px, py + r * 1.6f, ring)
+                      }
+                  }
+
+                  @SuppressLint("ClickableViewAccessibility")
+                  override fun onTouchEvent(event: MotionEvent): Boolean {
+                      when (event.actionMasked) {
+                          MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> {
+                              px = event.rawX
+                              py = event.rawY
+                              onPick(px, py)
+                              invalidate()
+                          }
+                      }
+                      return true
+                  }
+              }
+          }
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/java/com/only/nomaden
+          cat > app/src/main/java/com/only/nomaden/ZoneOcr.kt <<'__NOMADEN_EOF__'
+          package com.only.nomaden
+
+          import android.graphics.BitmapFactory
+          import com.google.mlkit.vision.common.InputImage
+          import com.google.mlkit.vision.text.TextRecognition
+          import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+          import kotlin.coroutines.resume
+          import kotlinx.coroutines.suspendCancellableCoroutine
+
+          /** OCR Zone ID dari screenshot PNG (dipakai mode Root/ADB tanpa Accessibility). */
+          object ZoneOcr {
+              private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+              private val zoneRegex = Regex("""Zone\s*ID\s*[:=]\s*(\d+)""", RegexOption.IGNORE_CASE)
+
+              suspend fun detect(png: ByteArray): String? {
+                  val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size) ?: return null
+                  return try {
+                      suspendCancellableCoroutine { cont ->
+                          recognizer.process(InputImage.fromBitmap(bitmap, 0))
+                              .addOnSuccessListener { text ->
+                                  val id = zoneRegex.find(text.text)?.groupValues?.getOrNull(1)
+                                  if (cont.isActive) cont.resume(id)
+                              }
+                              .addOnFailureListener { if (cont.isActive) cont.resume(null) }
+                      }
+                  } finally {
+                      bitmap.recycle()
+                  }
+              }
+          }
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/java/com/only/nomaden/ui/theme
+          cat > app/src/main/java/com/only/nomaden/ui/theme/Color.kt <<'__NOMADEN_EOF__'
+          package com.only.nomaden.ui.theme
+
+          import androidx.compose.ui.graphics.Color
+
+          val Purple80 = Color(0xFFD0BCFF)
+          val PurpleGrey80 = Color(0xFFCCC2DC)
+          val Pink80 = Color(0xFFEFB8C8)
+
+          val Purple40 = Color(0xFF6650a4)
+          val PurpleGrey40 = Color(0xFF625b71)
+          val Pink40 = Color(0xFF7D5260)
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/java/com/only/nomaden/ui/theme
+          cat > app/src/main/java/com/only/nomaden/ui/theme/Theme.kt <<'__NOMADEN_EOF__'
+          package com.only.nomaden.ui.theme
+
+          import android.app.Activity
+          import android.os.Build
+          import androidx.compose.foundation.isSystemInDarkTheme
+          import androidx.compose.material3.MaterialTheme
+          import androidx.compose.material3.darkColorScheme
+          import androidx.compose.material3.dynamicDarkColorScheme
+          import androidx.compose.material3.dynamicLightColorScheme
+          import androidx.compose.material3.lightColorScheme
+          import androidx.compose.runtime.Composable
+          import androidx.compose.ui.platform.LocalContext
+
+          private val DarkColorScheme = darkColorScheme(
+              primary = Purple80,
+              secondary = PurpleGrey80,
+              tertiary = Pink80
+          )
+
+          private val LightColorScheme = lightColorScheme(
+              primary = Purple40,
+              secondary = PurpleGrey40,
+              tertiary = Pink40
+
+              /* Other default colors to override
+              background = Color(0xFFFFFBFE),
+              surface = Color(0xFFFFFBFE),
+              onPrimary = Color.White,
+              onSecondary = Color.White,
+              onTertiary = Color.White,
+              onBackground = Color(0xFF1C1B1F),
+              onSurface = Color(0xFF1C1B1F),
+              */
+          )
+
+          @Composable
+          fun NOMADENTheme(
+              darkTheme: Boolean = isSystemInDarkTheme(),
+              // Dynamic color is available on Android 12+
+              dynamicColor: Boolean = true,
+              content: @Composable () -> Unit
+          ) {
+              val colorScheme = when {
+                  dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                      val context = LocalContext.current
+                      if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+                  }
+
+                  darkTheme -> DarkColorScheme
+                  else -> LightColorScheme
+              }
+
+              MaterialTheme(
+                  colorScheme = colorScheme,
+                  typography = Typography,
+                  content = content
+              )
+          }
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/java/com/only/nomaden/ui/theme
+          cat > app/src/main/java/com/only/nomaden/ui/theme/Type.kt <<'__NOMADEN_EOF__'
+          package com.only.nomaden.ui.theme
+
+          import androidx.compose.material3.Typography
+          import androidx.compose.ui.text.TextStyle
+          import androidx.compose.ui.text.font.FontFamily
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.unit.sp
+
+          // Set of Material typography styles to start with
+          val Typography = Typography(
+              bodyLarge = TextStyle(
+                  fontFamily = FontFamily.Default,
+                  fontWeight = FontWeight.Normal,
+                  fontSize = 16.sp,
+                  lineHeight = 24.sp,
+                  letterSpacing = 0.5.sp
+              )
+              /* Other default text styles to override
+              titleLarge = TextStyle(
+                  fontFamily = FontFamily.Default,
+                  fontWeight = FontWeight.Normal,
+                  fontSize = 22.sp,
+                  lineHeight = 28.sp,
+                  letterSpacing = 0.sp
+              ),
+              labelSmall = TextStyle(
+                  fontFamily = FontFamily.Default,
+                  fontWeight = FontWeight.Medium,
+                  fontSize = 11.sp,
+                  lineHeight = 16.sp,
+                  letterSpacing = 0.5.sp
+              )
+              */
+          )
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/keepRules
+          cat > app/src/main/keepRules/rules.keep <<'__NOMADEN_EOF__'
+          # Add project specific R8 rules here.
+          # AGP will combine all keep rule files in src/main/keepRules to pass to R8
+          #
+          # For more details, see
+          #   https://d.android.com/r/tools/r8/keep-rules
+
+          # If your project uses WebView with JS, uncomment the following
+          # and specify the fully qualified class name to the JavaScript interface
+          # class:
+          #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
+          #   public *;
+          #}
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/ic_launcher_background.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#3DDC84"
+                  android:pathData="M0,0h108v108h-108z" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M9,0L9,108"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M19,0L19,108"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M29,0L29,108"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M39,0L39,108"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M49,0L49,108"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M59,0L59,108"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M69,0L69,108"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M79,0L79,108"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M89,0L89,108"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M99,0L99,108"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M0,9L108,9"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M0,19L108,19"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M0,29L108,29"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M0,39L108,39"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M0,49L108,49"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M0,59L108,59"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M0,69L108,69"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M0,79L108,79"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M0,89L108,89"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M0,99L108,99"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M19,29L89,29"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M19,39L89,39"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M19,49L89,49"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M19,59L89,59"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M19,69L89,69"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M19,79L89,79"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M29,19L29,89"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M39,19L39,89"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M49,19L49,89"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M59,19L59,89"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M69,19L69,89"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M79,19L79,89"
+                  android:strokeWidth="0.8"
+                  android:strokeColor="#33FFFFFF" />
+          </vector>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'__NOMADEN_EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient
+                          android:endX="85.84757"
+                          android:endY="92.4963"
+                          android:startX="42.9492"
+                          android:startY="49.59793"
+                          android:type="linear">
+                          <item
+                              android:color="#44000000"
+                              android:offset="0.0" />
+                          <item
+                              android:color="#00000000"
+                              android:offset="1.0" />
+                      </gradient>
+                  </aapt:attr>
+              </path>
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:fillType="nonZero"
+                  android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
+                  android:strokeWidth="1"
+                  android:strokeColor="#00000000" />
+          </vector>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+              <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+              <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/mipmap-anydpi
+          cat > app/src/main/res/mipmap-anydpi/ic_launcher.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@drawable/ic_launcher_background" />
+              <item android:drawable="@drawable/ic_launcher_foreground" />
+          </layer-list>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/mipmap-anydpi
+          cat > app/src/main/res/mipmap-anydpi/ic_launcher_round.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@drawable/ic_launcher_background" />
+              <item android:drawable="@drawable/ic_launcher_foreground" />
+          </layer-list>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/colors.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="purple_200">#FFBB86FC</color>
+              <color name="purple_500">#FF6200EE</color>
+              <color name="purple_700">#FF3700B3</color>
+              <color name="teal_200">#FF03DAC5</color>
+              <color name="teal_700">#FF018786</color>
+              <color name="black">#FF000000</color>
+              <color name="white">#FFFFFFFF</color>
+          </resources>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/strings.xml <<'__NOMADEN_EOF__'
+          <resources>
+              <string name="app_name">NOMADEN</string>
+              <string name="accessibility_service_description">NOMADEN menggunakan aksesibilitas untuk mengirim perintah Home selama Auto Run, agar dapat berpindah aplikasi secara otomatis.</string>
+          </resources>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/themes.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+
+              <style name="Theme.NOMADEN" parent="android:Theme.Material.Light.NoActionBar" />
+          </resources>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/xml
+          cat > app/src/main/res/xml/backup_rules.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?><!--
+             Sample backup rules file; uncomment and customize as necessary.
+             See https://developer.android.com/guide/topics/data/autobackup
+             for details.
+             Note: This file is ignored for devices older than API 31
+             See https://developer.android.com/about/versions/12/backup-restore
+          -->
+          <full-backup-content>
+              <!--
+             <include domain="sharedpref" path="."/>
+             <exclude domain="sharedpref" path="device.xml"/>
+          -->
+          </full-backup-content>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/xml
+          cat > app/src/main/res/xml/data_extraction_rules.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?><!--
+             Sample data extraction rules file; uncomment and customize as necessary.
+             See https://developer.android.com/about/versions/12/backup-restore#xml-changes
+             for details.
+          -->
+          <data-extraction-rules>
+              <cloud-backup>
+                  <!-- TODO: Use <include> and <exclude> to control what is backed up.
+                  <include .../>
+                  <exclude .../>
+                  -->
+              </cloud-backup>
+              <!--
+              <device-transfer>
+                  <include .../>
+                  <exclude .../>
+              </device-transfer>
+              -->
+          </data-extraction-rules>
+          __NOMADEN_EOF__
+          mkdir -p app/src/main/res/xml
+          cat > app/src/main/res/xml/nomaden_accessibility_service.xml <<'__NOMADEN_EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:description="@string/accessibility_service_description"
+              android:accessibilityEventTypes="typeWindowStateChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:notificationTimeout="500"
+              android:canRetrieveWindowContent="false"
+              android:canPerformGestures="true"
+              android:canTakeScreenshot="true"
+              android:canRequestFilterKeyEvents="false"
+              android:accessibilityFlags="flagDefault" />
+          __NOMADEN_EOF__
+          mkdir -p app/src/test/java/com/only/nomaden
+          cat > app/src/test/java/com/only/nomaden/ExampleUnitTest.kt <<'__NOMADEN_EOF__'
+          package com.only.nomaden
+
+          import org.junit.Test
+
+          import org.junit.Assert.*
+
+          /**
+           * Example local unit test, which will execute on the development machine (host).
+           *
+           * See [testing documentation](http://d.android.com/tools/testing).
+           */
+          class ExampleUnitTest {
+              @Test
+              fun addition_isCorrect() {
+                  assertEquals(4, 2 + 2)
+              }
+          }
+          __NOMADEN_EOF__
+          cat > build.gradle.kts <<'__NOMADEN_EOF__'
+          // Top-level build file where you can add configuration options common to all sub-projects/modules.
+          plugins {
+              alias(libs.plugins.android.application) apply false
+              alias(libs.plugins.kotlin.compose) apply false
+          }
+          __NOMADEN_EOF__
+          cat > gradle.properties <<'__NOMADEN_EOF__'
+          # Project-wide Gradle settings.
+          # IDE (e.g. Android Studio) users:
+          # Gradle settings configured through the IDE *will override*
+          # any settings specified in this file.
+          # For more details on how to configure your build environment visit
+          # http://www.gradle.org/docs/current/userguide/build_environment.html
+          # Specifies the JVM arguments used for the daemon process.
+          # The setting is particularly useful for tweaking memory settings.
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          # When configured, Gradle will run in incubating parallel mode.
+          # This option should only be used with decoupled projects. For more details, visit
+          # https://developer.android.com/r/tools/gradle-multi-project-decoupled-projects
+          # org.gradle.parallel=true
+          # When enabled, the Configuration Cache allows Gradle to skip the configuration
+          # phase entirely if nothing that affects the build configuration (such as build scripts)
+          # has changed. Additionally, Gradle applies performance optimizations to task execution.
+          org.gradle.configuration-cache=true
+          # Kotlin code style for this project: "official" or "obsolete":
+          kotlin.code.style=official
+          __NOMADEN_EOF__
+          mkdir -p gradle
+          cat > gradle/libs.versions.toml <<'__NOMADEN_EOF__'
+          [versions]
+          agp = "9.5.2"
+          coreKtx = "1.10.1"
+          junit = "4.13.2"
+          junitVersion = "1.1.5"
+          espressoCore = "3.5.1"
+          lifecycleRuntimeKtx = "2.6.1"
+          activityCompose = "1.8.0"
+          kotlin = "2.2.10"
+          composeBom = "2026.02.01"
+
+          [libraries]
+          androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+          junit = { group = "junit", name = "junit", version.ref = "junit" }
+          androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+          androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+          androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
+          androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+          androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+          androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+          androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+          androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+          androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+          androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+          androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+          androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+
+          [plugins]
+          android-application = { id = "com.android.application", version.ref = "agp" }
+          kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+
+          __NOMADEN_EOF__
+          cat > settings.gradle.kts <<'__NOMADEN_EOF__'
+          pluginManagement {
+              repositories {
+                  google {
+                      content {
+                          includeGroupByRegex("com\\.android.*")
+                          includeGroupByRegex("com\\.google.*")
+                          includeGroupByRegex("androidx.*")
+                      }
+                  }
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          plugins {
+              id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+
+          rootProject.name = "NOMADEN"
+          include(":app")
+          __NOMADEN_EOF__
+          find . -type f | sort
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Build APK release (ringan)
+        id: release
+        working-directory: nomaden
+        continue-on-error: true
+        run: gradle assembleRelease --stacktrace
+
+      - name: Build APK debug (hanya jika release gagal)
+        if: steps.release.outcome == 'failure'
+        working-directory: nomaden
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOMADEN
+          path: |
+            nomaden/app/build/outputs/apk/release/*.apk
+            nomaden/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
