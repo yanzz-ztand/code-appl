@@ -36,7 +36,8 @@ jobs:
       - name: Generate project files
         run: |
           set -e
-          mkdir -p app/src/main/java/com/rizzxy/music/{data,player,ui} app/src/main/res/drawable
+          mkdir -p app/src/main/java/com/rizzxy/music/{data,player,ui}
+          mkdir -p app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26
 
           cat > settings.gradle.kts <<'EOF'
           pluginManagement {
@@ -106,7 +107,6 @@ jobs:
               implementation(platform("androidx.compose:compose-bom:2024.09.02"))
               implementation("androidx.compose.ui:ui")
               implementation("androidx.compose.material3:material3")
-              implementation("androidx.compose.material:material-icons-extended")
               implementation("io.coil-kt:coil-compose:2.7.0")
               implementation("androidx.media3:media3-exoplayer:1.4.1")
           }
@@ -119,6 +119,8 @@ jobs:
 
               <application
                   android:label="Rizzxy Music"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:supportsRtl="true"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
@@ -135,6 +137,46 @@ jobs:
           </manifest>
           EOF
 
+          # ---------- Launcher icon ----------
+          cat > app/src/main/res/drawable/ic_launcher_background.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#007AFF"
+                  android:pathData="M0,0h108v108h-108z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#FFFFFFFF"
+                  android:pathData="M58,30v38.2c-1.8,-1 -3.8,-1.6 -6,-1.6c-6.6,0 -12,5.4 -12,12s5.4,12 12,12s12,-5.4 12,-12V40h12V30H58z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+
+          # ---------- UI icons (semua drawable) ----------
           cat > app/src/main/res/drawable/ic_search.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="24dp"
@@ -147,6 +189,139 @@ jobs:
           </vector>
           EOF
 
+          cat > app/src/main/res/drawable/ic_home.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M10,20v-6h4v6h5v-8h3L12,3L2,12h3v8z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_download.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M19,9h-4V3H9v6H5l7,7l7,-7zM5,18v2h14v-2H5z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_settings.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94s-0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61l-2.01,-1.58zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6 3.6,1.62 3.6,3.6 -1.62,3.6 -3.6,3.6z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_user.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M12,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM12,14c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_delete.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_play.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M8,5v14l11,-7z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_pause.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M6,19h4V5H6v14zM14,5v14h4V5h-4z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_replay.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 -3.58,-8 -8,-8z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_bookmark.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M17,3H7c-1.1,0 -2,0.9 -2,2v16l7,-3 7,3V5c0,-1.1 -0.9,-2 -2,-2z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_bookmark_border.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M17,3H7c-1.1,0 -2,0.9 -2,2v16l7,-3 7,3V5c0,-1.1 -0.9,-2 -2,-2zM17,18l-5,-2.18L7,18V5h10v13z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_arrow_back.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FF000000"
+                  android:pathData="M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z" />
+          </vector>
+          EOF
+
+          # ---------- Kotlin sources ----------
           cat > app/src/main/java/com/rizzxy/music/data/Track.kt <<'EOF'
           package com.rizzxy.music.data
 
@@ -329,13 +504,13 @@ jobs:
 
               fun init(context: Context) {
                   if (exo != null) return
-                  exo = ExoPlayer.Builder(context.applicationContext).build().apply {
-                      addListener(object : Player.Listener {
-                          override fun onIsPlayingChanged(playing: Boolean) {
-                              isPlaying.value = playing
-                          }
-                      })
-                  }
+                  val player = ExoPlayer.Builder(context.applicationContext).build()
+                  player.addListener(object : Player.Listener {
+                      override fun onIsPlayingChanged(playing: Boolean) {
+                          this@AudioPlayer.isPlaying.value = playing
+                      }
+                  })
+                  exo = player
               }
 
               fun play(track: Track) {
@@ -581,8 +756,6 @@ jobs:
           import androidx.compose.foundation.shape.RoundedCornerShape
           import androidx.compose.foundation.text.KeyboardActions
           import androidx.compose.foundation.text.KeyboardOptions
-          import androidx.compose.material.icons.Icons
-          import androidx.compose.material.icons.automirrored.rounded.ArrowBack
           import androidx.compose.material3.*
           import androidx.compose.runtime.*
           import androidx.compose.ui.Alignment
@@ -590,11 +763,13 @@ jobs:
           import androidx.compose.ui.draw.clip
           import androidx.compose.ui.layout.ContentScale
           import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+          import androidx.compose.ui.res.painterResource
           import androidx.compose.ui.text.font.FontWeight
           import androidx.compose.ui.text.input.ImeAction
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
           import coil.compose.AsyncImage
+          import com.rizzxy.music.R
           import com.rizzxy.music.data.MusicApi
           import com.rizzxy.music.data.Track
           import kotlinx.coroutines.Dispatchers
@@ -635,7 +810,7 @@ jobs:
                       verticalAlignment = Alignment.CenterVertically
                   ) {
                       IconButton(onClick = onBack) {
-                          Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Kembali", tint = IOS.Accent)
+                          Icon(painterResource(R.drawable.ic_arrow_back), "Kembali", tint = IOS.Accent)
                       }
                       Text("Search", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                   }
@@ -669,6 +844,7 @@ jobs:
                   }
 
                   LazyColumn(
+                      modifier = Modifier.weight(1f),
                       contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                       verticalArrangement = Arrangement.spacedBy(12.dp)
                   ) {
@@ -705,20 +881,19 @@ jobs:
           import androidx.compose.foundation.background
           import androidx.compose.foundation.layout.*
           import androidx.compose.foundation.shape.RoundedCornerShape
-          import androidx.compose.material.icons.Icons
-          import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-          import androidx.compose.material.icons.rounded.*
           import androidx.compose.material3.*
           import androidx.compose.runtime.*
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.draw.clip
           import androidx.compose.ui.layout.ContentScale
+          import androidx.compose.ui.res.painterResource
           import androidx.compose.ui.text.font.FontWeight
           import androidx.compose.ui.text.style.TextAlign
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
           import coil.compose.AsyncImage
+          import com.rizzxy.music.R
           import com.rizzxy.music.data.MusicApi
           import com.rizzxy.music.data.MusicStore
           import com.rizzxy.music.data.Track
@@ -743,7 +918,7 @@ jobs:
                       .padding(top = 8.dp, start = 20.dp, end = 20.dp)
               ) {
                   IconButton(onClick = onBack) {
-                      Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Kembali", tint = IOS.Accent)
+                      Icon(painterResource(R.drawable.ic_arrow_back), "Kembali", tint = IOS.Accent)
                   }
 
                   Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -781,7 +956,10 @@ jobs:
                           colors = ButtonDefaults.buttonColors(containerColor = IOS.Accent),
                           modifier = Modifier.fillMaxWidth().height(52.dp)
                       ) {
-                          Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null)
+                          Icon(
+                              painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                              contentDescription = null
+                          )
                           Spacer(Modifier.width(8.dp))
                           Text(if (playing) "Jeda" else "Putar", fontWeight = FontWeight.SemiBold)
                       }
@@ -796,7 +974,7 @@ jobs:
                           shape = RoundedCornerShape(16.dp),
                           modifier = Modifier.fillMaxWidth().height(52.dp)
                       ) {
-                          Icon(Icons.Rounded.Replay, null)
+                          Icon(painterResource(R.drawable.ic_replay), contentDescription = null)
                           Spacer(Modifier.width(8.dp))
                           Text("Putar Ulang", fontWeight = FontWeight.SemiBold)
                       }
@@ -811,7 +989,8 @@ jobs:
                                       val file = MusicStore.targetFileFor(track)
                                       withContext(Dispatchers.IO) { MusicApi.download(track, file) }
                                       MusicStore.markDownloaded(track, file.absolutePath)
-                                  } catch (_: Exception) {
+                                  } catch (e: Exception) {
+                                      // gagal download: state dikembalikan di finally
                                   } finally {
                                       MusicStore.downloading.remove(track.id)
                                   }
@@ -819,7 +998,7 @@ jobs:
                           }
                       }) {
                           Row(verticalAlignment = Alignment.CenterVertically) {
-                              Icon(Icons.Rounded.Download, null, tint = IOS.Accent)
+                              Icon(painterResource(R.drawable.ic_download), null, tint = IOS.Accent)
                               Spacer(Modifier.width(12.dp))
                               Text(
                                   when {
@@ -843,7 +1022,9 @@ jobs:
                       }) {
                           Row(verticalAlignment = Alignment.CenterVertically) {
                               Icon(
-                                  if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                  painterResource(
+                                      if (saved) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border
+                                  ),
                                   null,
                                   tint = IOS.Accent
                               )
@@ -867,18 +1048,18 @@ jobs:
           import androidx.compose.foundation.lazy.LazyColumn
           import androidx.compose.foundation.lazy.items
           import androidx.compose.foundation.shape.RoundedCornerShape
-          import androidx.compose.material.icons.Icons
-          import androidx.compose.material.icons.rounded.PlayArrow
           import androidx.compose.material3.*
           import androidx.compose.runtime.Composable
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.draw.clip
           import androidx.compose.ui.layout.ContentScale
+          import androidx.compose.ui.res.painterResource
           import androidx.compose.ui.text.font.FontWeight
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
           import coil.compose.AsyncImage
+          import com.rizzxy.music.R
           import com.rizzxy.music.data.MusicStore
           import com.rizzxy.music.data.Track
           import com.rizzxy.music.player.AudioPlayer
@@ -901,6 +1082,7 @@ jobs:
                       }
                   } else {
                       LazyColumn(
+                          modifier = Modifier.weight(1f),
                           contentPadding = PaddingValues(16.dp),
                           verticalArrangement = Arrangement.spacedBy(12.dp)
                       ) {
@@ -921,7 +1103,7 @@ jobs:
                                           modifier = Modifier.weight(1f)
                                       )
                                       IconButton(onClick = { AudioPlayer.play(track) }) {
-                                          Icon(Icons.Rounded.PlayArrow, "Putar", tint = IOS.Accent)
+                                          Icon(painterResource(R.drawable.ic_play), "Putar", tint = IOS.Accent)
                                       }
                                   }
                               }
@@ -938,18 +1120,17 @@ jobs:
           import androidx.compose.foundation.background
           import androidx.compose.foundation.layout.*
           import androidx.compose.foundation.shape.CircleShape
-          import androidx.compose.material.icons.Icons
-          import androidx.compose.material.icons.rounded.Delete
-          import androidx.compose.material.icons.rounded.Person
           import androidx.compose.material3.*
           import androidx.compose.runtime.*
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.draw.clip
           import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.res.painterResource
           import androidx.compose.ui.text.font.FontWeight
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
+          import com.rizzxy.music.R
           import com.rizzxy.music.data.MusicStore
 
           @Composable
@@ -971,7 +1152,12 @@ jobs:
                               Modifier.size(60.dp).clip(CircleShape).background(IOS.Accent),
                               contentAlignment = Alignment.Center
                           ) {
-                              Icon(Icons.Rounded.Person, null, tint = Color.White, modifier = Modifier.size(34.dp))
+                              Icon(
+                                  painterResource(R.drawable.ic_user),
+                                  contentDescription = null,
+                                  tint = Color.White,
+                                  modifier = Modifier.size(34.dp)
+                              )
                           }
                           Spacer(Modifier.width(14.dp))
                           Column {
@@ -985,7 +1171,7 @@ jobs:
 
                   PressableCard(modifier = Modifier.fillMaxWidth(), onClick = { confirm = true }) {
                       Row(verticalAlignment = Alignment.CenterVertically) {
-                          Icon(Icons.Rounded.Delete, null, tint = IOS.Red)
+                          Icon(painterResource(R.drawable.ic_delete), null, tint = IOS.Red)
                           Spacer(Modifier.width(12.dp))
                           Text("Delete Download", color = IOS.Red, fontWeight = FontWeight.SemiBold)
                       }
@@ -1027,12 +1213,10 @@ jobs:
           import androidx.activity.compose.BackHandler
           import androidx.activity.compose.setContent
           import androidx.compose.foundation.layout.*
-          import androidx.compose.material.icons.Icons
-          import androidx.compose.material.icons.rounded.*
           import androidx.compose.material3.*
           import androidx.compose.runtime.*
           import androidx.compose.ui.Modifier
-          import androidx.compose.ui.graphics.vector.ImageVector
+          import androidx.compose.ui.res.painterResource
           import com.rizzxy.music.data.MusicStore
           import com.rizzxy.music.data.Track
           import com.rizzxy.music.player.AudioPlayer
@@ -1054,10 +1238,10 @@ jobs:
               }
           }
 
-          private enum class Tab(val label: String, val icon: ImageVector) {
-              HOME("Home", Icons.Rounded.Home),
-              DOWNLOAD("Download", Icons.Rounded.Download),
-              SETTING("Setting", Icons.Rounded.Settings)
+          private enum class Tab(val label: String, val icon: Int) {
+              HOME("Home", R.drawable.ic_home),
+              DOWNLOAD("Download", R.drawable.ic_download),
+              SETTING("Setting", R.drawable.ic_settings)
           }
 
           @Composable
@@ -1080,7 +1264,7 @@ jobs:
                                   NavigationBarItem(
                                       selected = tab == t,
                                       onClick = { tab = t },
-                                      icon = { Icon(t.icon, t.label) },
+                                      icon = { Icon(painterResource(t.icon), t.label) },
                                       label = { Text(t.label) },
                                       colors = NavigationBarItemDefaults.colors(
                                           selectedIconColor = IOS.Accent,
@@ -1117,9 +1301,7 @@ jobs:
 
       - name: Setup Gradle wrapper
         run: |
-          if [ ! -f gradlew ]; then
-            gradle wrapper --gradle-version 8.10.2
-          fi
+          gradle wrapper --gradle-version 8.10.2
           chmod +x gradlew
 
       - name: Build debug APK
