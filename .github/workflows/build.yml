@@ -2313,6 +2313,8 @@ jobs:
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.draw.clip
           import androidx.compose.ui.draw.shadow
+          import androidx.compose.ui.draw.scale
+          import kotlinx.coroutines.delay
           import androidx.compose.ui.platform.LocalConfiguration
           import androidx.compose.ui.platform.LocalDensity
           import androidx.compose.ui.platform.LocalView
