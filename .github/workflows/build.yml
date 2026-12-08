@@ -106,6 +106,7 @@ jobs:
               implementation("androidx.activity:activity-compose:1.9.2")
               implementation(platform("androidx.compose:compose-bom:2024.09.02"))
               implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.animation:animation")
               implementation("androidx.compose.material3:material3")
               implementation("io.coil-kt:coil-compose:2.7.0")
               implementation("androidx.media3:media3-exoplayer:1.4.1")
@@ -349,21 +350,25 @@ jobs:
               private class Resolved(val downloadUrl: String, val title: String)
               private class Item(val id: String, val url: String, val title: String, val channel: String, val thumbnail: String)
 
+              private fun isServerAvailable(server: Int): Boolean {
+                  val conn = (URL("https://s$server.notube.net/weight.php").openConnection() as HttpURLConnection).apply {
+                      connectTimeout = 4_000
+                      readTimeout = 4_000
+                      setRequestProperty("origin", ROOT)
+                      setRequestProperty("referer", "$ROOT/")
+                      setRequestProperty("user-agent", UA)
+                  }
+                  return try {
+                      conn.responseCode in 200..299
+                  } finally {
+                      conn.disconnect()
+                  }
+              }
+
               private fun pickServer(): Int {
                   for (server in SERVERS.shuffled().take(8)) {
                       try {
-                          val conn = (URL("https://s$server.notube.net/weight.php").openConnection() as HttpURLConnection).apply {
-                              connectTimeout = 4_000
-                              readTimeout = 4_000
-                              setRequestProperty("origin", ROOT)
-                              setRequestProperty("referer", "$ROOT/")
-                              setRequestProperty("user-agent", UA)
-                          }
-                          try {
-                              if (conn.responseCode in 200..299) return server
-                          } finally {
-                              conn.disconnect()
-                          }
+                          if (isServerAvailable(server)) return server
                       } catch (_: Exception) { }
                   }
                   throw IllegalStateException("Tidak ada server noTube yang aktif")
@@ -372,13 +377,33 @@ jobs:
               fun search(query: String): Track? {
                   val keyword = query.trim()
                   if (keyword.length < 3) throw IllegalStateException("Kata kunci minimal 3 karakter")
-                  val server = pickServer()
-                  val base = "https://s$server.notube.net"
-                  val html = post("$base/suggestion.php", mapOf(
-                      "keyword" to keyword, "format" to "mp3", "lang" to "id", "subscribed" to "false"
-                  ))
-                  val items = parseResults(html)
-                  if (items.isEmpty()) return null
+
+                  // Jangan berhenti di server pertama yang hidup: endpoint suggestion kadang
+                  // memberi HTML kosong/berbeda pada server tertentu. Coba beberapa server.
+                  var items: List<Item> = emptyList()
+                  var sawDownl = false
+                  var lastSearchError: Exception? = null
+                  for (server in SERVERS.shuffled().take(8)) {
+                      try {
+                          if (!isServerAvailable(server)) continue
+                          val base = "https://s$server.notube.net"
+                          val html = post("$base/suggestion.php", mapOf(
+                              "keyword" to keyword, "format" to "mp3", "lang" to "id", "subscribed" to "false"
+                          ))
+                          if (html.contains("DOWNL", ignoreCase = true)) sawDownl = true
+                          items = parseResults(html)
+                          if (items.isNotEmpty()) break
+                      } catch (e: Exception) {
+                          lastSearchError = e
+                      }
+                  }
+                  if (items.isEmpty()) {
+                      if (sawDownl) {
+                          throw IllegalStateException("Hasil NoTube diterima tetapi format tombol download tidak terbaca")
+                      }
+                      if (lastSearchError != null) throw IllegalStateException("NoTube search gagal: ${lastSearchError.message}")
+                      return null
+                  }
                   val ordered = items.filterNot { isVevo(it.channel) } + items.filter { isVevo(it.channel) }
                   var lastErr: Exception? = null
                   for (item in ordered.take(5)) {
@@ -401,18 +426,58 @@ jobs:
 
               private fun parseResults(html: String): List<Item> {
                   val out = mutableListOf<Item>()
-                  val anchor = Regex("""<a\b[^>]*?DOWNL\(\s*["']([^"']+)["'][\s\S]*?</a>""")
-                  for (m in anchor.findAll(html)) {
-                      val raw = m.groupValues[1].replace("\\/", "/")
-                      val id = YT.find(raw)?.groupValues?.get(1) ?: continue
+                  // Cheerio pada bot WA membaca nilai onclick setelah HTML entity di-decode.
+                  // Di Kotlin, decode manual dahulu agar DOWNL(&quot;...&quot;) juga terbaca.
+                  val anchors = Regex("""(?is)<a\b[^>]*>[\s\S]*?</a>""")
+                  for (m in anchors.findAll(html)) {
                       val block = m.value
-                      val title = clean(firstGroup(block, """<b[^>]*>\s*(?:<p[^>]*>)?([\s\S]*?)</(?:p|b)>""")).ifBlank { "-" }
-                      val meta = clean(firstGroup(block, """<small[^>]*>\s*<font[^>]*>([\s\S]*?)</font>"""))
+                      val onclick = firstGroup(block, """(?is)\bonclick\s*=\s*"([^"]*)"""
+                          ).ifBlank {
+                              firstGroup(block, """(?is)\bonclick\s*=\s*'([^']*)'""")
+                          }
+                      if (onclick.isBlank() && !block.contains("DOWNL", ignoreCase = true)) continue
+
+                      val decodedCall = decodeHtml(onclick.ifBlank { block })
+                      val urlMatch = Regex("""(?is)DOWNL\s*\(\s*(['"])(.*?)\1""").find(decodedCall)
+                          ?: continue
+                      val raw = urlMatch.groupValues[2]
+                          .replace("\\/", "/")
+                          .replace("\\u0026", "&")
+                          .trim()
+                      val normalized = normalizeYoutube(raw)
+                      val id = YT.find(normalized)?.groupValues?.get(1) ?: continue
+
+                      val title = clean(firstGroup(block, """(?is)<b[^>]*>\s*(?:<p[^>]*>)?([\s\S]*?)</(?:p|b)>"""))
+                          .ifBlank { "-" }
+                      val meta = clean(firstGroup(block, """(?is)<small[^>]*>\s*<font[^>]*>([\s\S]*?)</font>"""))
                       val channel = meta.split("·").firstOrNull()?.trim()?.ifBlank { "-" } ?: "-"
-                      out += Item(id, "https://www.youtube.com/watch?v=$id", title, channel, "https://i.ytimg.com/vi/$id/hqdefault.jpg")
+                      out += Item(
+                          id,
+                          normalized,
+                          title,
+                          channel,
+                          "https://i.ytimg.com/vi/$id/hqdefault.jpg"
+                      )
                   }
-                  return out
+                  return out.distinctBy { it.id }
               }
+
+              private fun normalizeYoutube(raw: String): String {
+                  val value = decodeHtml(raw).replace("\\/", "/").trim()
+                  val id = YT.find(value)?.groupValues?.get(1) ?: return value
+                  return "https://www.youtube.com/watch?v=$id"
+              }
+
+              private fun decodeHtml(value: String): String = value
+                  .replace("&quot;", "\"")
+                  .replace("&#34;", "\"")
+                  .replace("&#39;", "'")
+                  .replace("&apos;", "'")
+                  .replace("&amp;", "&")
+                  .replace("&#x2F;", "/", ignoreCase = true)
+                  .replace("&#47;", "/")
+                  .replace("&lt;", "<")
+                  .replace("&gt;", ">")
 
               private fun resolve(youtubeUrl: String): Resolved {
                   val server = pickServer()
@@ -885,6 +950,7 @@ jobs:
           import androidx.compose.ui.draw.clip
           import androidx.compose.ui.draw.scale
           import androidx.compose.ui.draw.shadow
+          import androidx.compose.ui.draw.scale
           import androidx.compose.ui.platform.LocalConfiguration
           import androidx.compose.ui.platform.LocalDensity
           import androidx.compose.ui.unit.Density
@@ -986,6 +1052,7 @@ jobs:
           import androidx.compose.material3.IconButton
           import androidx.compose.material3.Text
           import androidx.compose.runtime.*
+          import kotlinx.coroutines.delay
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.draw.clip
@@ -2227,6 +2294,12 @@ jobs:
           import androidx.activity.compose.BackHandler
           import androidx.activity.compose.setContent
           import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.compose.animation.Crossfade
+          import androidx.compose.animation.core.RepeatMode
+          import androidx.compose.animation.core.animateFloat
+          import androidx.compose.animation.core.infiniteRepeatable
+          import androidx.compose.animation.core.rememberInfiniteTransition
+          import androidx.compose.animation.core.tween
           import androidx.compose.foundation.background
           import androidx.compose.foundation.clickable
           import androidx.compose.foundation.layout.*
@@ -2302,6 +2375,64 @@ jobs:
 
           @Composable
           private fun App() {
+              var splashVisible by rememberSaveable { mutableStateOf(true) }
+              LaunchedEffect(Unit) {
+                  delay(850)
+                  splashVisible = false
+              }
+
+              Crossfade(
+                  targetState = splashVisible,
+                  animationSpec = tween(durationMillis = 240),
+                  label = "startup-splash"
+              ) { showSplash ->
+                  if (showSplash) SplashScreen() else MainAppContent()
+              }
+          }
+
+          @Composable
+          private fun SplashScreen() {
+              val transition = rememberInfiniteTransition(label = "splash-pulse")
+              val pulse by transition.animateFloat(
+                  initialValue = 0.94f,
+                  targetValue = 1.06f,
+                  animationSpec = infiniteRepeatable(
+                      animation = tween(durationMillis = 900),
+                      repeatMode = RepeatMode.Reverse
+                  ),
+                  label = "logo-pulse"
+              )
+
+              Box(
+                  Modifier.fillMaxSize().background(Ui.Background),
+                  contentAlignment = Alignment.Center
+              ) {
+                  Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                      Icon(
+                          painter = painterResource(R.drawable.ic_logo_wave),
+                          contentDescription = "Very Music",
+                          tint = Ui.Accent,
+                          modifier = Modifier.size(66.dp).then(Modifier.scale(pulse))
+                      )
+                      Spacer(Modifier.height(18.dp))
+                      Text(
+                          "Very Music",
+                          color = Ui.LightText,
+                          fontSize = 27.sp,
+                          fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                      )
+                      Spacer(Modifier.height(9.dp))
+                      Text(
+                          "Loading...",
+                          color = Ui.LightSub,
+                          fontSize = 13.sp
+                      )
+                  }
+              }
+          }
+
+          @Composable
+          private fun MainAppContent() {
               var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
               var detail by remember { mutableStateOf<Track?>(null) }
               var showDownloads by remember { mutableStateOf(false) }
@@ -2323,19 +2454,22 @@ jobs:
               Scaffold(containerColor = Ui.LightBg) { padding ->
                   Box(Modifier.fillMaxSize()) {
                       Box(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
-                          if (showDownloads) {
-                              DownloadsOverlay(
-                                  onBack = { showDownloads = false },
-                                  onTrackClick = { detail = it }
-                              )
-                          } else {
-                              when (tab) {
-                                  Tab.HOME -> HomeScreen(
+                          Crossfade(
+                              targetState = if (showDownloads) "downloads" else tab.name,
+                              animationSpec = tween(durationMillis = 180),
+                              label = "main-screen-transition"
+                          ) { screen ->
+                              when (screen) {
+                                  "downloads" -> DownloadsOverlay(
+                                      onBack = { showDownloads = false },
+                                      onTrackClick = { detail = it }
+                                  )
+                                  "SEARCH" -> SearchScreen(onTrackClick = { detail = it })
+                                  "PROFILE" -> SettingScreen(onTrackClick = { detail = it })
+                                  else -> HomeScreen(
                                       onTrackClick = { detail = it },
                                       onDownloadClick = { showDownloads = true }
                                   )
-                                  Tab.SEARCH -> SearchScreen(onTrackClick = { detail = it })
-                                  Tab.PROFILE -> SettingScreen(onTrackClick = { detail = it })
                               }
                           }
                       }
