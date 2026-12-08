@@ -291,11 +291,13 @@ jobs:
           import java.net.HttpURLConnection
           import java.net.URL
           import java.net.URLEncoder
+          import java.net.URLDecoder
 
           object MusicApi {
               private const val BASE = "https://api.ikyyxd.my.id"
 
-              fun search(query: String): Track? {
+              fun search(query: String, server: Int = 1): Track? {
+                  if (server == 2) return NotubeScraper.search(query)
                   val q = URLEncoder.encode(query, "UTF-8")
                   val json = JSONObject(get("$BASE/search/ytplayv4?q=$q"))
                   if (!json.optBoolean("status")) return null
@@ -312,6 +314,8 @@ jobs:
                   val conn = (URL(track.audioUrl).openConnection() as HttpURLConnection).apply {
                       connectTimeout = 15_000
                       readTimeout = 60_000
+                      setRequestProperty("referer", "https://notube.net/")
+                      setRequestProperty("user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36")
                   }
                   try {
                       conn.inputStream.use { input ->
@@ -334,6 +338,130 @@ jobs:
                   }
               }
           }
+          
+
+object NotubeScraper {
+    private const val BASE = "https://s2.notube.net"
+    private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36"
+    private val YT = Regex("""(?:youtu\.be/|(?:www\.|m\.|music\.)?youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/))([a-zA-Z0-9_-]{11})""")
+
+    private class Resolved(val downloadUrl: String, val title: String)
+    private class Item(val id: String, val url: String, val title: String, val channel: String, val thumbnail: String)
+
+    fun search(query: String): Track? {
+        val keyword = query.trim()
+        if (keyword.length < 3) throw IllegalStateException("Kata kunci minimal 3 karakter")
+        val html = post("$BASE/suggestion.php", mapOf(
+            "keyword" to keyword, "format" to "mp3", "lang" to "id", "subscribed" to "false"
+        ))
+        val items = parseResults(html)
+        if (items.isEmpty()) return null
+        val ordered = items.filterNot { isVevo(it.channel) } + items.filter { isVevo(it.channel) }
+        var lastErr: Exception? = null
+        for (item in ordered.take(5)) {
+            try {
+                val r = resolve(item.url)
+                return Track(
+                    id = item.id,
+                    title = if (item.title != "-") item.title else r.title,
+                    thumbnail = item.thumbnail,
+                    audioUrl = r.downloadUrl
+                )
+            } catch (e: Exception) {
+                lastErr = e
+            }
+        }
+        throw lastErr ?: IllegalStateException("Gagal menemukan atau mengunduh lagu.")
+    }
+
+    private fun isVevo(s: String) = s.contains("vevo", ignoreCase = true)
+
+    private fun parseResults(html: String): List<Item> {
+        val out = mutableListOf<Item>()
+        val anchor = Regex("""<a\b[^>]*?DOWNL\(\s*["']([^"']+)["'][\s\S]*?</a>""")
+        for (m in anchor.findAll(html)) {
+            val raw = m.groupValues[1].replace("\\/", "/")
+            val id = YT.find(raw)?.groupValues?.get(1) ?: continue
+            val block = m.value
+            val title = clean(firstGroup(block, """<b[^>]*>\s*(?:<p[^>]*>)?([\s\S]*?)</(?:p|b)>""")).ifBlank { "-" }
+            val meta = clean(firstGroup(block, """<small[^>]*>\s*<font[^>]*>([\s\S]*?)</font>"""))
+            val channel = meta.split("·").firstOrNull()?.trim()?.ifBlank { "-" } ?: "-"
+            out += Item(id, "https://www.youtube.com/watch?v=$id", title, channel, "https://i.ytimg.com/vi/$id/hqdefault.jpg")
+        }
+        return out
+    }
+
+    private fun resolve(youtubeUrl: String): Resolved {
+        val w = JSONObject(post("$BASE/recover_weight.php", mapOf(
+            "url" to youtubeUrl, "format" to "mp3", "lang" to "id", "subscribed" to "false"
+        )))
+        if (w.optString("VevoUSA") == "1") throw IllegalStateException("Video dibatasi wilayah / Vevo")
+        if (w.optString("VideoDuration") == "1") throw IllegalStateException("Durasi video melebihi batas gratis noTube")
+        val token = w.optString("token")
+        if (token.isBlank()) throw IllegalStateException("Token noTube tidak ditemukan")
+
+        val f = JSONObject(post("$BASE/recover_file.php", mapOf(
+            "url" to youtubeUrl, "format" to "mp3", "name_mp4" to w.optString("name_mp4"),
+            "lang" to "id", "token" to token, "subscribed" to "false", "playlist" to "false", "adblock" to "false"
+        )))
+        if (f.optString("retour") != "OK") throw IllegalStateException("noTube gagal memproses")
+
+        val finalToken = f.optString("token").ifBlank { token }
+        val page = getPage("https://notube.net/id/download?token=${URLEncoder.encode(finalToken, "UTF-8")}")
+        val link = firstGroup(page, """id=["']downloadButton["'][^>]*href=["']([^"']+)["']""")
+            .ifBlank { firstGroup(page, """href=["']([^"']+)["'][^>]*id=["']downloadButton["']""") }
+        if (link.isBlank()) throw IllegalStateException("Link download noTube tidak ditemukan")
+
+        val rawTitle = w.optString("titre_mp4")
+        val title = runCatching { URLDecoder.decode(rawTitle, "UTF-8") }.getOrDefault(rawTitle).trim().ifBlank { "noTube Media" }
+        return Resolved(link.replace("&amp;", "&"), title)
+    }
+
+    private fun post(url: String, params: Map<String, String>): String {
+        val body = params.entries.joinToString("&") {
+            URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
+        }
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            setRequestProperty("content-type", "application/x-www-form-urlencoded")
+            setRequestProperty("origin", "https://notube.net")
+            setRequestProperty("referer", "https://notube.net/")
+            setRequestProperty("user-agent", UA)
+        }
+        return try {
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            if (conn.responseCode !in 200..299) throw IllegalStateException("noTube HTTP ${conn.responseCode}")
+            conn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun getPage(url: String): String {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            setRequestProperty("referer", "https://notube.net/")
+            setRequestProperty("user-agent", UA)
+        }
+        return try {
+            conn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun firstGroup(s: String, pattern: String): String =
+        Regex(pattern).find(s)?.groupValues?.get(1) ?: ""
+
+    private fun clean(s: String): String =
+        s.replace(Regex("<[^>]+>"), "")
+            .replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'")
+            .trim()
+}
           EOF
 
           cat > app/src/main/java/com/rizzxy/music/data/MusicStore.kt <<'EOF'
@@ -867,15 +995,13 @@ jobs:
                   Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 26.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                       HomeTabItem("Album", tab == 0) { tab = 0 }
                       HomeTabItem("Baru Diputar", tab == 1) { tab = 1 }
-                      HomeTabItem("Playlist", tab == 2) { tab = 2 }
-                  }
+                                        }
                   Spacer(Modifier.height(8.dp))
 
                   when (tab) {
                       0 -> AlbumGrid(onTrackClick)
-                      1 -> Box(Modifier.padding(horizontal = 24.dp)) { Column { MusicList(onTrackClick) } }
-                      else -> Text("Playlist akan segera hadir", color = Ui.LightSub, modifier = Modifier.padding(26.dp))
-                  }
+                      else -> Box(Modifier.padding(horizontal = 24.dp)) { Column { MusicList(onTrackClick) } }
+                                        }
 
                   Spacer(Modifier.height(20.dp))
                   Column(Modifier.padding(start = 17.dp, end = 17.dp, bottom = 110.dp)) {
@@ -1018,7 +1144,7 @@ jobs:
                   MusicStore.addHistory(q)
                   scope.launch {
                       try {
-                          val track = withContext(Dispatchers.IO) { MusicApi.search(q) }
+                          val track = withContext(Dispatchers.IO) { MusicApi.search(q, ProfileStore.server) }
                           results = listOfNotNull(track)
                           if (track == null) error = "Lagu tidak ditemukan"
                       } catch (e: Exception) {
@@ -1499,6 +1625,35 @@ jobs:
           import coil.compose.AsyncImage
           import com.rizzxy.music.R
           import com.rizzxy.music.data.MusicStore
+          import android.content.Context
+          import android.net.Uri
+          import android.provider.DocumentsContract
+          import androidx.compose.material3.Checkbox
+          import androidx.compose.runtime.rememberCoroutineScope
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.launch
+          import kotlinx.coroutines.withContext
+          import java.io.File
+
+          /** Salin lagu yang sudah diunduh ke folder pilihan (SAF). Mengembalikan jumlah yang berhasil. */
+          private fun saveTracks(context: Context, tree: Uri, tracks: List<com.rizzxy.music.data.Track>): Int {
+              val resolver = context.contentResolver
+              val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+              var ok = 0
+              for (t in tracks) {
+                  val src = t.localPath?.let { File(it) } ?: continue
+                  if (!src.exists()) continue
+                  val name = t.title.replace(Regex("""[\\/:*?"<>|]"""), "_") + ".mp3"
+                  try {
+                      val doc = DocumentsContract.createDocument(resolver, parent, "audio/mpeg", name) ?: continue
+                      resolver.openOutputStream(doc)?.use { out -> src.inputStream().use { it.copyTo(out) } }
+                      ok++
+                  } catch (e: Exception) {
+                      // lewati lagu yang gagal
+                  }
+              }
+              return ok
+          }
 
           object ProfileStore {
               private lateinit var prefs: android.content.SharedPreferences
@@ -1519,6 +1674,14 @@ jobs:
                   prefs.edit().clear().apply()
               }
               val scale: Float get() = get("scale")?.toFloatOrNull() ?: 1f
+              val server: Int get() = get("server")?.toIntOrNull() ?: 1
+
+              // Daftar foto sematan, disimpan dipisah baris baru. Fallback ke pin1/pin2 lama.
+              fun pins(): List<String> {
+                  val raw = get("pins") ?: return listOfNotNull(get("pin1"), get("pin2"))
+                  return raw.split("\n").filter { it.isNotBlank() }
+              }
+              fun setPins(list: List<String>) = set("pins", list.joinToString("\n"))
           }
 
           @Composable
@@ -1604,6 +1767,32 @@ jobs:
               }
               val favs = MusicStore.favorites()
 
+              var pins by remember { mutableStateOf(ProfileStore.pins()) }
+              var saveDialog by remember { mutableStateOf(false) }
+              val scope = rememberCoroutineScope()
+              val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                  if (uri != null) {
+                      runCatching {
+                          context.contentResolver.takePersistableUriPermission(
+                              uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                          )
+                      }
+                      ProfileStore.set("savePath", uri.toString())
+                  }
+              }
+              val pinPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+                  if (uris.isNotEmpty()) {
+                      val added = uris.take(10 - pins.size).map { uri ->
+                          runCatching {
+                              context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                          }
+                          uri.toString()
+                      }
+                      pins = (pins + added).take(10)
+                      ProfileStore.setPins(pins)
+                  }
+              }
+
               Column(Modifier.fillMaxSize().background(Ui.LightBg).verticalScroll(rememberScrollState())) {
                   Box(Modifier.fillMaxWidth().height(210.dp)) {
                       Box(Modifier.fillMaxWidth().height(145.dp).background(Color(0xFF2A1E16)).clickable { pick("banner") }) {
@@ -1680,24 +1869,55 @@ jobs:
                   }
               }
 
-              Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                      listOf("pin1", "pin2").forEach { key ->
+              Row(
+                  Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                  horizontalArrangement = Arrangement.spacedBy(16.dp)
+              ) {
+                  pins.forEachIndexed { i, uri ->
+                      Box(
+                          Modifier.width(150.dp).aspectRatio(0.61f).clip(RoundedCornerShape(8.dp))
+                              .background(Color(0xFF3A3A3A))
+                      ) {
+                          AsyncImage(uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                          if (i == 0) {
+                              Text(
+                                  "Di sematkan", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                  modifier = Modifier.padding(top = 9.dp).background(Color.White)
+                                      .padding(horizontal = 18.dp, vertical = 5.dp)
+                              )
+                          }
+                          // Tombol hapus foto
                           Box(
-                              Modifier.weight(1f).aspectRatio(0.61f).clip(RoundedCornerShape(8.dp))
-                                  .background(Color(0xFF3A3A3A)).clickable { pick(key) }
+                              Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).clip(CircleShape)
+                                  .background(Color(0x99000000))
+                                  .clickable {
+                                      pins = pins.filterIndexed { j, _ -> j != i }
+                                      ProfileStore.setPins(pins)
+                                  },
+                              contentAlignment = Alignment.Center
                           ) {
-                              Photo(key, Modifier.fillMaxSize())
-                              if (key == "pin1") {
-                                  Text(
-                                      "Di sematkan", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                      modifier = Modifier.padding(top = 9.dp).background(Color.White)
-                                          .padding(horizontal = 18.dp, vertical = 5.dp)
-                                  )
-                              }
+                              Text("✕", color = Color.White, fontSize = 12.sp)
                           }
                       }
                   }
-                  Spacer(Modifier.height(96.dp))
+                  // Tombol tambah foto, hilang saat sudah 10 foto
+                  if (pins.size < 10) {
+                      Box(
+                          Modifier.width(150.dp).aspectRatio(0.61f).clip(RoundedCornerShape(8.dp))
+                              .background(Ui.Card).clickable { pinPicker.launch(arrayOf("image/*")) },
+                          contentAlignment = Alignment.Center
+                      ) {
+                          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                              Text("+", color = Ui.LightText, fontSize = 40.sp)
+                              Text(
+                                  if (pins.isEmpty()) "Tambah Foto" else "Tambah lagi",
+                                  color = Ui.LightText, fontSize = 12.sp
+                              )
+                          }
+                      }
+                  }
+              }
+              Spacer(Modifier.height(96.dp))
               }
 
               if (menu) {
@@ -1734,6 +1954,21 @@ jobs:
                                                 }
                                             }
                                         }
+                                        Text("Server", color = Ui.LightText)
+                                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            listOf(1 to "Server 1", 2 to "Server 2").forEach { (key, label) ->
+                                                val on = ProfileStore.server == key
+                                                val shape = RoundedCornerShape(12.dp)
+                                                Box(
+                                                    Modifier.weight(1f).height(44.dp).clip(shape)
+                                                        .background(Ui.Card)
+                                                        .border(if (on) 2.dp else 1.dp, if (on) Ui.Accent else Ui.LightLine, shape)
+                                                        .clickable { ProfileStore.set("server", key.toString()) },
+                                                    contentAlignment = Alignment.Center
+                                                ) { Text(label, color = Ui.LightText, fontSize = 14.sp) }
+                                            }
+                                        }
+                                        Text("Server 1: API · Server 2: Scraper", color = Ui.LightSub, fontSize = 11.sp)
                                         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text("Glass iOS", color = Ui.LightText, modifier = Modifier.weight(1f))
                                             Switch(
@@ -1762,12 +1997,94 @@ jobs:
                                         }) {
                                   Text("Reset tampilan", color = Ui.LightText)
                               }
+                              TextButton(onClick = { menu = false; saveDialog = true }) {
+                                  Text("Simpan lagu ke folder", color = Ui.LightText)
+                              }
                               TextButton(onClick = { menu = false; confirm = true }) {
                                   Text("Hapus semua download", color = Ui.Red)
                               }
                           }
                       },
                       confirmButton = { TextButton(onClick = { menu = false }) { Text("Selesai", color = Ui.LightText) } }
+                  )
+              }
+
+              if (saveDialog) {
+                  var selected by remember { mutableStateOf(setOf<String>()) }
+                  var status by remember { mutableStateOf("") }
+                  var busy by remember { mutableStateOf(false) }
+                  val savePath = ProfileStore.get("savePath")
+                  val tracks = MusicStore.downloads.toList()
+                  val allChosen = tracks.isNotEmpty() && selected.size == tracks.size
+
+                  AlertDialog(
+                      onDismissRequest = { if (!busy) saveDialog = false },
+                      containerColor = Ui.LightBg,
+                      title = { Text("Simpan lagu", color = Ui.LightText) },
+                      text = {
+                          Column(Modifier.verticalScroll(rememberScrollState())) {
+                              Text(
+                                  "Folder: " + (savePath?.let { Uri.parse(it).lastPathSegment?.substringAfter(':') } ?: "belum dipilih"),
+                                  color = Ui.LightSub, fontSize = 12.sp
+                              )
+                              TextButton(onClick = { folderPicker.launch(null) }) {
+                                  Text("Pilih folder", color = Ui.Accent)
+                              }
+                              if (tracks.isEmpty()) {
+                                  Text("Belum ada lagu yang diunduh", color = Ui.LightSub)
+                              } else {
+                                  Row(
+                                      Modifier.fillMaxWidth().clickable {
+                                          selected = if (allChosen) emptySet() else tracks.map { it.id }.toSet()
+                                      }.padding(vertical = 6.dp),
+                                      verticalAlignment = Alignment.CenterVertically
+                                  ) {
+                                      Checkbox(checked = allChosen, onCheckedChange = null)
+                                      Text("Pilih semua (${tracks.size})", color = Ui.LightText)
+                                  }
+                                  tracks.forEach { t ->
+                                      Row(
+                                          Modifier.fillMaxWidth().clickable {
+                                              selected = if (t.id in selected) selected - t.id else selected + t.id
+                                          }.padding(vertical = 4.dp),
+                                          verticalAlignment = Alignment.CenterVertically
+                                      ) {
+                                          Checkbox(checked = t.id in selected, onCheckedChange = null)
+                                          Text(
+                                              t.title, color = Ui.LightText, fontSize = 13.sp,
+                                              maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                              modifier = Modifier.weight(1f)
+                                          )
+                                      }
+                                  }
+                              }
+                              if (status.isNotBlank()) {
+                                  Text(status, color = Ui.LightSub, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                              }
+                          }
+                      },
+                      confirmButton = {
+                          TextButton(
+                              enabled = !busy && savePath != null && selected.isNotEmpty(),
+                              onClick = {
+                                  val tree = savePath?.let { Uri.parse(it) } ?: return@TextButton
+                                  val chosen = tracks.filter { it.id in selected }
+                                  busy = true
+                                  status = "Menyimpan..."
+                                  scope.launch {
+                                      val ok = withContext(Dispatchers.IO) { saveTracks(context, tree, chosen) }
+                                      busy = false
+                                      status = "$ok dari ${chosen.size} lagu tersimpan"
+                                      selected = emptySet()
+                                  }
+                              }
+                          ) { Text("Simpan (${selected.size})", color = Ui.LightText) }
+                      },
+                      dismissButton = {
+                          TextButton(enabled = !busy, onClick = { saveDialog = false }) {
+                              Text("Tutup", color = Ui.LightText)
+                          }
+                      }
                   )
               }
 
