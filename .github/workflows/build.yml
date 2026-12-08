@@ -341,35 +341,58 @@ jobs:
           
 
           object NotubeScraper {
-              private const val BASE = "https://notube.net"
+              private const val ROOT = "https://notube.net"
               private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36"
+              private val SERVERS = (40..76).toList()
               private val YT = Regex("""(?:youtu\.be/|(?:www\.|m\.|music\.)?youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/))([a-zA-Z0-9_-]{11})""")
 
               private class Resolved(val downloadUrl: String, val title: String)
               private class Item(val id: String, val url: String, val title: String, val channel: String, val thumbnail: String)
 
+              private fun pickServer(): Int {
+                  for (server in SERVERS.shuffled().take(8)) {
+                      try {
+                          val conn = (URL("https://s$server.notube.net/weight.php").openConnection() as HttpURLConnection).apply {
+                              connectTimeout = 4_000
+                              readTimeout = 4_000
+                              setRequestProperty("origin", ROOT)
+                              setRequestProperty("referer", "$ROOT/")
+                              setRequestProperty("user-agent", UA)
+                          }
+                          try {
+                              if (conn.responseCode in 200..299) return server
+                          } finally {
+                              conn.disconnect()
+                          }
+                      } catch (_: Exception) { }
+                  }
+                  throw IllegalStateException("Tidak ada server noTube yang aktif")
+              }
+
               fun search(query: String): Track? {
                   val keyword = query.trim()
                   if (keyword.length < 3) throw IllegalStateException("Kata kunci minimal 3 karakter")
-                  val html = post("$BASE/suggestion.php", mapOf(
-            "keyword" to keyword, "format" to "mp3", "lang" to "id", "subscribed" to "false"
+                  val server = pickServer()
+                  val base = "https://s$server.notube.net"
+                  val html = post("$base/suggestion.php", mapOf(
+                      "keyword" to keyword, "format" to "mp3", "lang" to "id", "subscribed" to "false"
                   ))
                   val items = parseResults(html)
                   if (items.isEmpty()) return null
                   val ordered = items.filterNot { isVevo(it.channel) } + items.filter { isVevo(it.channel) }
                   var lastErr: Exception? = null
                   for (item in ordered.take(5)) {
-            try {
-                val r = resolve(item.url)
-                return Track(
-                    id = item.id,
-                    title = if (item.title != "-") item.title else r.title,
-                    thumbnail = item.thumbnail,
-                    audioUrl = r.downloadUrl
-                )
-            } catch (e: Exception) {
-                lastErr = e
-            }
+                      try {
+                          val r = resolve(item.url)
+                          return Track(
+                              id = item.id,
+                              title = if (item.title != "-") item.title else r.title,
+                              thumbnail = item.thumbnail,
+                              audioUrl = r.downloadUrl
+                          )
+                      } catch (e: Exception) {
+                          lastErr = e
+                      }
                   }
                   throw lastErr ?: IllegalStateException("Gagal menemukan atau mengunduh lagu.")
               }
@@ -380,77 +403,80 @@ jobs:
                   val out = mutableListOf<Item>()
                   val anchor = Regex("""<a\b[^>]*?DOWNL\(\s*["']([^"']+)["'][\s\S]*?</a>""")
                   for (m in anchor.findAll(html)) {
-            val raw = m.groupValues[1].replace("\\/", "/")
-            val id = YT.find(raw)?.groupValues?.get(1) ?: continue
-            val block = m.value
-            val title = clean(firstGroup(block, """<b[^>]*>\s*(?:<p[^>]*>)?([\s\S]*?)</(?:p|b)>""")).ifBlank { "-" }
-            val meta = clean(firstGroup(block, """<small[^>]*>\s*<font[^>]*>([\s\S]*?)</font>"""))
-            val channel = meta.split("·").firstOrNull()?.trim()?.ifBlank { "-" } ?: "-"
-            out += Item(id, "https://www.youtube.com/watch?v=$id", title, channel, "https://i.ytimg.com/vi/$id/hqdefault.jpg")
+                      val raw = m.groupValues[1].replace("\\/", "/")
+                      val id = YT.find(raw)?.groupValues?.get(1) ?: continue
+                      val block = m.value
+                      val title = clean(firstGroup(block, """<b[^>]*>\s*(?:<p[^>]*>)?([\s\S]*?)</(?:p|b)>""")).ifBlank { "-" }
+                      val meta = clean(firstGroup(block, """<small[^>]*>\s*<font[^>]*>([\s\S]*?)</font>"""))
+                      val channel = meta.split("·").firstOrNull()?.trim()?.ifBlank { "-" } ?: "-"
+                      out += Item(id, "https://www.youtube.com/watch?v=$id", title, channel, "https://i.ytimg.com/vi/$id/hqdefault.jpg")
                   }
                   return out
               }
 
               private fun resolve(youtubeUrl: String): Resolved {
-                  val w = JSONObject(post("$BASE/recover_weight.php", mapOf(
-            "url" to youtubeUrl, "format" to "mp3", "lang" to "id", "subscribed" to "false"
+                  val server = pickServer()
+                  val base = "https://s$server.notube.net"
+                  val w = JSONObject(post("$base/recover_weight.php", mapOf(
+                      "url" to youtubeUrl, "format" to "mp3", "lang" to "id", "subscribed" to "false"
                   )))
                   if (w.optString("VevoUSA") == "1") throw IllegalStateException("Video dibatasi wilayah / Vevo")
                   if (w.optString("VideoDuration") == "1") throw IllegalStateException("Durasi video melebihi batas gratis noTube")
                   val token = w.optString("token")
                   if (token.isBlank()) throw IllegalStateException("Token noTube tidak ditemukan")
 
-                  val f = JSONObject(post("$BASE/recover_file.php", mapOf(
-            "url" to youtubeUrl, "format" to "mp3", "name_mp4" to w.optString("name_mp4"),
-            "lang" to "id", "token" to token, "subscribed" to "false", "playlist" to "false", "adblock" to "false"
+                  val f = JSONObject(post("$base/recover_file.php", mapOf(
+                      "url" to youtubeUrl, "format" to "mp3", "name_mp4" to w.optString("name_mp4"),
+                      "lang" to "id", "token" to token, "subscribed" to "false", "playlist" to "false", "adblock" to "false"
                   )))
                   if (f.optString("retour") != "OK") throw IllegalStateException("noTube gagal memproses")
 
                   val finalToken = f.optString("token").ifBlank { token }
-                  val page = getPage("https://notube.net/id/download?token=${URLEncoder.encode(finalToken, "UTF-8")}")
+                  val page = getPage("$ROOT/id/download?token=${URLEncoder.encode(finalToken, "UTF-8")}")
                   val link = firstGroup(page, """id=["']downloadButton["'][^>]*href=["']([^"']+)["']""")
-            .ifBlank { firstGroup(page, """href=["']([^"']+)["'][^>]*id=["']downloadButton["']""") }
+                      .ifBlank { firstGroup(page, """href=["']([^"']+)["'][^>]*id=["']downloadButton["']""") }
                   if (link.isBlank()) throw IllegalStateException("Link download noTube tidak ditemukan")
 
                   val rawTitle = w.optString("titre_mp4")
                   val title = runCatching { URLDecoder.decode(rawTitle, "UTF-8") }.getOrDefault(rawTitle).trim().ifBlank { "noTube Media" }
-                  return Resolved(link.replace("&amp;", "&"), title)
+                  val absoluteLink = if (link.startsWith("http")) link else "$ROOT${if (link.startsWith("/")) "" else "/"}$link"
+                  return Resolved(absoluteLink.replace("&amp;", "&"), title)
               }
 
               private fun post(url: String, params: Map<String, String>): String {
                   val body = params.entries.joinToString("&") {
-            URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
+                      URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
                   }
                   val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            doOutput = true
-            connectTimeout = 15_000
-            readTimeout = 30_000
-            setRequestProperty("content-type", "application/x-www-form-urlencoded")
-            setRequestProperty("origin", "https://notube.net")
-            setRequestProperty("referer", "https://notube.net/")
-            setRequestProperty("user-agent", UA)
+                      requestMethod = "POST"
+                      doOutput = true
+                      connectTimeout = 15_000
+                      readTimeout = 30_000
+                      setRequestProperty("content-type", "application/x-www-form-urlencoded")
+                      setRequestProperty("origin", ROOT)
+                      setRequestProperty("referer", "$ROOT/")
+                      setRequestProperty("user-agent", UA)
                   }
                   return try {
-            conn.outputStream.use { it.write(body.toByteArray()) }
-            if (conn.responseCode !in 200..299) throw IllegalStateException("noTube HTTP ${conn.responseCode}")
-            conn.inputStream.bufferedReader().use { it.readText() }
+                      conn.outputStream.use { it.write(body.toByteArray()) }
+                      if (conn.responseCode !in 200..299) throw IllegalStateException("noTube HTTP ${conn.responseCode}")
+                      conn.inputStream.bufferedReader().use { it.readText() }
                   } finally {
-            conn.disconnect()
+                      conn.disconnect()
                   }
               }
 
               private fun getPage(url: String): String {
                   val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
-            readTimeout = 30_000
-            setRequestProperty("referer", "https://notube.net/")
-            setRequestProperty("user-agent", UA)
+                      connectTimeout = 15_000
+                      readTimeout = 30_000
+                      setRequestProperty("referer", "$ROOT/")
+                      setRequestProperty("user-agent", UA)
                   }
                   return try {
-            conn.inputStream.bufferedReader().use { it.readText() }
+                      conn.inputStream.bufferedReader().use { it.readText() }
                   } finally {
-            conn.disconnect()
+                      conn.disconnect()
                   }
               }
 
@@ -459,8 +485,8 @@ jobs:
 
               private fun clean(s: String): String =
                   s.replace(Regex("<[^>]+>"), "")
-            .replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'")
-            .trim()
+                      .replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'")
+                      .trim()
           }
           EOF
 
