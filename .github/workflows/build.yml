@@ -215,6 +215,27 @@ jobs:
           mkvec ic_logo_wave "M3,9.5h2v5H3zM7,6h2v12H7zM11,8.5h2v7h-2zM15,4h2v16h-2zM19,8.5h2v7h-2z"
           mkvec ic_music_note "M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z"
 
+          mkvec ic_star4 "M12,0.5C12.6,3.5 13.8,5.6 15.1,7.6L12,11.7L8.9,7.6C10.2,5.6 11.4,3.5 12,0.5z M23.5,12C20.5,12.6 18.4,13.8 16.4,15.1L12.3,12L16.4,8.9C18.4,10.2 20.5,11.4 23.5,12z M12,23.5C11.4,20.5 10.2,18.4 8.9,16.4L12,12.3L15.1,16.4C13.8,18.4 12.6,20.5 12,23.5z M0.5,12C3.5,11.4 5.6,10.2 7.6,8.9L11.7,12L7.6,15.1C5.6,13.8 3.5,12.6 0.5,12z"
+          mkvec ic_clover "M11.85,10.85C7,10.8 3.5,10 3.5,7.5C3.5,5.8 4.7,5 6,4.9C6.2,3.4 7.2,2.5 8.6,2.5C11,2.5 11.8,6 11.85,10.85z M12.15,10.85C12.2,6 13,2.5 15.4,2.5C16.8,2.5 17.8,3.4 18,4.9C19.3,5 20.5,5.8 20.5,7.5C20.5,10 17,10.8 12.15,10.85z M11.85,11.15C7,11.2 3.5,12 3.5,14.5C3.5,16.2 4.7,17 6,17.1C6.2,18.6 7.2,19.5 8.6,19.5C11,19.5 11.8,16 11.85,11.15z M12.15,11.15C12.2,16 13,19.5 15.4,19.5C16.8,19.5 17.8,18.6 18,17.1C19.3,17 20.5,16.2 20.5,14.5C20.5,12 17,11.2 12.15,11.15z M11.8,12C12,17 10.8,20.3 8,22.7L8.9,23.6C12,20.8 12.7,17 12.2,12z"
+          cat > app/src/main/res/drawable/ic_play_outline.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:pathData="M7,4.5L19.5,12L7,19.5Z"
+                  android:fillColor="#00000000" android:strokeColor="#FF000000"
+                  android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+          </vector>
+          EOF
+          cat > app/src/main/res/drawable/ic_pause_round.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:pathData="M8.5,6L8.5,18M15.5,6L15.5,18"
+                  android:fillColor="#00000000" android:strokeColor="#FF000000"
+                  android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" />
+          </vector>
+          EOF
+
           # ---------- Kotlin: data ----------
           cat > app/src/main/java/com/rizzxy/music/data/Track.kt <<'EOF'
           package com.rizzxy.music.data
@@ -460,18 +481,18 @@ jobs:
           package com.rizzxy.music.ui
 
           import androidx.compose.material3.MaterialTheme
-          import androidx.compose.material3.darkColorScheme
+          import androidx.compose.material3.lightColorScheme
           import androidx.compose.runtime.Composable
           import androidx.compose.ui.graphics.Color
 
           object Ui {
               val Black = Color(0xFF000000)
-              val Background = Color(0xFF121212)
-              val Surface = Color(0xFF1A1A1A)
-              val Card = Color(0xFF232323)
+              val Background = Color(0xFFFFFFFF)
+              val Surface = Color(0xFFFFFFFF)
+              val Card = Color(0xFFF2F2F2)
               val Highlight = Color(0xFF404040)
               val Accent = Color(0xFF1DB954)
-              val TextSecondary = Color(0xFFB3B3B3)
+              val TextSecondary = Color(0xFF6A6A6A)
               val Red = Color(0xFFE91429)
               val LightBg = Color(0xFFFFFFFF)
               val LightText = Color(0xFF000000)
@@ -484,12 +505,12 @@ jobs:
           @Composable
           fun AppTheme(content: @Composable () -> Unit) {
               MaterialTheme(
-                  colorScheme = darkColorScheme(
+                  colorScheme = lightColorScheme(
                       primary = Ui.Accent,
                       background = Ui.Background,
                       surface = Ui.Surface,
-                      onSurface = Color.White,
-                      onBackground = Color.White,
+                      onSurface = Color.Black,
+                      onBackground = Color.Black,
                       secondary = Ui.TextSecondary
                   ),
                   content = content
@@ -516,6 +537,10 @@ jobs:
           import androidx.compose.ui.draw.clip
           import androidx.compose.ui.draw.scale
           import androidx.compose.ui.draw.shadow
+          import androidx.compose.ui.platform.LocalConfiguration
+          import androidx.compose.ui.platform.LocalDensity
+          import androidx.compose.ui.unit.Density
+          import androidx.compose.runtime.saveable.rememberSaveable
           import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.text.font.FontWeight
           import androidx.compose.ui.unit.Dp
@@ -569,7 +594,7 @@ jobs:
           fun SectionHeader(text: String, modifier: Modifier = Modifier) {
               Text(
                   text = text,
-                  color = Color.White,
+                  color = Color.Black,
                   fontSize = 24.sp,
                   fontWeight = FontWeight.Bold,
                   modifier = modifier
@@ -611,115 +636,75 @@ jobs:
           fun HomeScreen(onTrackClick: (Track) -> Unit, onDownloadClick: () -> Unit) {
               var tab by remember { mutableIntStateOf(0) }
 
-              Column(
-                  Modifier
-                      .fillMaxSize()
-                      .background(Ui.LightBg)
-                      .verticalScroll(rememberScrollState())
-                      .padding(horizontal = 24.dp, vertical = 20.dp)
-              ) {
-                  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                      Icon(painterResource(R.drawable.ic_logo_wave), null, tint = Ui.LightText, modifier = Modifier.size(36.dp))
-                      Spacer(Modifier.width(12.dp))
-                      Text("VeryMusic", color = Ui.LightText, fontSize = 22.sp)
-                      Spacer(Modifier.weight(1f))
-                      IconButton(onClick = onDownloadClick) {
-                          Icon(painterResource(R.drawable.ic_download), "Download", tint = Ui.LightText, modifier = Modifier.size(34.dp))
+              Column(Modifier.fillMaxSize().background(Ui.LightBg).verticalScroll(rememberScrollState())) {
+                  Box(Modifier.fillMaxWidth().height(96.dp)) {
+                      IconButton(onClick = onDownloadClick, modifier = Modifier.align(Alignment.TopEnd)) {
+                          Icon(painterResource(R.drawable.ic_download), "Download", tint = Ui.LightText, modifier = Modifier.size(28.dp))
                       }
                   }
-
-                  Spacer(Modifier.height(32.dp))
-
-                  Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                  Row(Modifier.padding(start = 17.dp), verticalAlignment = Alignment.CenterVertically) {
+                      Icon(painterResource(R.drawable.ic_logo_wave), null, tint = Ui.LightText, modifier = Modifier.size(32.dp))
+                      Spacer(Modifier.width(14.dp))
+                      Text("VeryMusic", color = Ui.LightText, fontSize = 18.sp)
+                  }
+                  Spacer(Modifier.height(22.dp))
+                  Row(Modifier.padding(start = 26.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                       HomeTabItem("Album", tab == 0) { tab = 0 }
                       HomeTabItem("Music", tab == 1) { tab = 1 }
                       HomeTabItem("Playlist", tab == 2) { tab = 2 }
                   }
-
-                  Spacer(Modifier.height(24.dp))
+                  Spacer(Modifier.height(8.dp))
 
                   when (tab) {
                       0 -> AlbumGrid(onTrackClick)
-                      1 -> MusicList(onTrackClick)
-                      else -> Text("Playlist akan segera hadir", color = Ui.LightSub, fontSize = 16.sp)
+                      1 -> Box(Modifier.padding(horizontal = 24.dp)) { Column { MusicList(onTrackClick) } }
+                      else -> Text("Playlist akan segera hadir", color = Ui.LightSub, modifier = Modifier.padding(26.dp))
                   }
 
-                  Spacer(Modifier.height(48.dp))
-
-                  Text("Welcome User", color = Ui.LightText, fontSize = 36.sp)
-                  Box(Modifier.fillMaxWidth(0.72f).height(5.dp).background(Ui.LightText))
+                  Spacer(Modifier.height(20.dp))
+                  Column(Modifier.padding(start = 17.dp, end = 17.dp, bottom = 24.dp)) {
+                      Text(
+                          "Welcome ${ProfileStore.get("name")?.ifBlank { null } ?: "User"}",
+                          color = Ui.LightText, fontSize = 34.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                      )
+                      Box(Modifier.width(236.dp).height(6.dp).background(Ui.LightText))
+                  }
               }
           }
 
           @Composable
           private fun HomeTabItem(label: String, selected: Boolean, onClick: () -> Unit) {
-              Column(Modifier.clickable(onClick = onClick)) {
-                  Text(
-                      label,
-                      color = if (selected) Ui.LightText else Ui.LightSub,
-                      fontSize = if (selected) 24.sp else 22.sp
-                  )
-                  Box(
-                      Modifier
-                          .fillMaxWidth()
-                          .height(if (selected) 4.dp else 3.dp)
-                          .background(if (selected) Ui.LightText else Ui.LightLine)
-                  )
+              Column(Modifier.width(if (label == "Playlist") 72.dp else 61.dp).clickable(onClick = onClick)) {
+                  Text(label, color = if (selected) Ui.LightText else Color(0xFF454545), fontSize = 21.sp, maxLines = 1)
+                  Box(Modifier.width(59.dp).height(4.dp).background(if (selected) Ui.LightText else Color(0xFF888888)))
               }
           }
 
           @Composable
           private fun AlbumGrid(onTrackClick: (Track) -> Unit) {
               val tracks = MusicStore.saved.toList()
-              if (tracks.isEmpty()) {
-                  repeat(2) {
-                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                          repeat(2) {
-                              Column(Modifier.weight(1f)) {
-                                  Box(
-                                      Modifier
-                                          .fillMaxWidth()
-                                          .aspectRatio(1f)
-                                          .clip(RoundedCornerShape(16.dp))
-                                          .background(PlaceholderGreen)
-                                  )
-                                  Spacer(Modifier.height(8.dp))
-                                  Text("Your Album", color = Ui.LightSub, fontSize = 16.sp)
-                              }
-                          }
-                      }
-                      Spacer(Modifier.height(20.dp))
-                  }
-                  return
-              }
-
-              tracks.chunked(2).forEach { pair ->
-                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+              val slots: List<Track?> = tracks + List(maxOf(4 - tracks.size, tracks.size % 2)) { null }
+              slots.chunked(2).forEach { pair ->
+                  Row(Modifier.fillMaxWidth().padding(start = 7.dp, end = 33.dp, bottom = 22.dp)) {
                       pair.forEach { track ->
-                          Column(Modifier.weight(1f)) {
-                              AlbumCard(track) { onTrackClick(track) }
+                          Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                              Box(
+                                  Modifier.size(88.dp).clip(RoundedCornerShape(12.dp)).background(PlaceholderGreen)
+                                      .clickable(enabled = track != null) { track?.let(onTrackClick) }
+                              ) {
+                                  if (track != null) {
+                                      AsyncImage(track.thumbnail, track.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                  }
+                              }
+                              Spacer(Modifier.height(6.dp))
+                              Text(
+                                  track?.title ?: "Your Album", color = Ui.LightSub, fontSize = 17.sp,
+                                  maxLines = 1, overflow = TextOverflow.Ellipsis
+                              )
                           }
                       }
-                      if (pair.size == 1) Spacer(Modifier.weight(1f))
                   }
-                  Spacer(Modifier.height(20.dp))
               }
-          }
-
-          @Composable
-          private fun AlbumCard(track: Track, onClick: () -> Unit) {
-              AsyncImage(
-                  model = track.thumbnail,
-                  contentDescription = track.title,
-                  contentScale = ContentScale.Crop,
-                  modifier = Modifier
-                      .fillMaxWidth()
-                      .aspectRatio(1f)
-                      .clip(RoundedCornerShape(16.dp))
-                      .clickable(onClick = onClick)
-              )
-              Spacer(Modifier.height(8.dp))
-              Text(track.title, color = Ui.LightSub, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
 
           @Composable
@@ -793,15 +778,6 @@ jobs:
           import kotlinx.coroutines.launch
           import kotlinx.coroutines.withContext
 
-          private val GENRES = listOf(
-              "Pop" to 0xFFD81B60L,
-              "Indonesia" to 0xFF00695CL,
-              "Dangdut" to 0xFF2E4BBFL,
-              "Akustik" to 0xFF8E24AAL,
-              "Rock" to 0xFFB85C00L,
-              "Lo-fi" to 0xFF4E7A1EL
-          )
-
           @Composable
           fun SearchScreen(onTrackClick: (Track) -> Unit) {
               var query by remember { mutableStateOf("") }
@@ -852,8 +828,8 @@ jobs:
                       },
                       shape = RoundedCornerShape(8.dp),
                       colors = TextFieldDefaults.colors(
-                          focusedContainerColor = Color.White,
-                          unfocusedContainerColor = Color.White,
+                          focusedContainerColor = Ui.Card,
+                          unfocusedContainerColor = Ui.Card,
                           focusedIndicatorColor = Color.Transparent,
                           unfocusedIndicatorColor = Color.Transparent,
                           focusedTextColor = Color.Black,
@@ -867,29 +843,8 @@ jobs:
 
                   Spacer(Modifier.height(20.dp))
 
-                  if (!searched) {
-                      Text("Jelajahi semua", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                      Spacer(Modifier.height(12.dp))
-                      GENRES.chunked(2).forEach { row ->
-                          Row(
-                              Modifier.fillMaxWidth(),
-                              horizontalArrangement = Arrangement.spacedBy(12.dp)
-                          ) {
-                              row.forEach { (name, c) ->
-                                  PressableCard(
-                                      modifier = Modifier.weight(1f).height(96.dp),
-                                      color = Color(c),
-                                      padding = 12.dp,
-                                      onClick = { doSearch(name) }
-                                  ) {
-                                      Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                  }
-                              }
-                          }
-                          Spacer(Modifier.height(12.dp))
-                      }
-                  } else {
-                      if (loading) {
+                  if (searched) {
+                  if (loading) {
                           CircularProgressIndicator(
                               color = Ui.Accent,
                               modifier = Modifier
@@ -921,7 +876,7 @@ jobs:
                                       Column(Modifier.weight(1f)) {
                                           Text(
                                               track.title,
-                                              color = Color.White,
+                                              color = Color.Black,
                                               fontWeight = FontWeight.SemiBold,
                                               fontSize = 15.sp,
                                               maxLines = 2
@@ -1040,7 +995,8 @@ jobs:
                   Text(
                       live.title,
                       color = Ui.LightText,
-                      fontSize = 30.sp,
+                      fontSize = 20.sp,
+                      lineHeight = 26.sp,
                       textAlign = TextAlign.Center,
                       maxLines = 2,
                       overflow = TextOverflow.Ellipsis,
@@ -1057,8 +1013,8 @@ jobs:
                       contentScale = ContentScale.Crop,
                       modifier = Modifier
                           .fillMaxWidth()
-                          .aspectRatio(1f)
-                          .clip(RoundedCornerShape(28.dp))
+                          .aspectRatio(16f / 9f)
+                          .clip(RoundedCornerShape(20.dp))
                   )
 
                   Spacer(Modifier.height(16.dp))
@@ -1071,55 +1027,32 @@ jobs:
 
                   Spacer(Modifier.weight(1f))
 
-                  Row(
-                      Modifier.fillMaxWidth(),
-                      horizontalArrangement = Arrangement.SpaceEvenly,
-                      verticalAlignment = Alignment.Bottom
-                  ) {
-                      Column(
-                          Modifier
-                              .width(110.dp)
-                              .clickable { AudioPlayer.replay(live) },
-                          horizontalAlignment = Alignment.CenterHorizontally
-                      ) {
-                          Icon(painterResource(R.drawable.ic_repeat), "Ulangi", tint = Ui.LightText, modifier = Modifier.size(64.dp))
-                          Spacer(Modifier.height(8.dp))
-                          Text("Ulangi Album/Music", color = Ui.LightText, fontSize = 13.sp, textAlign = TextAlign.Center)
-                      }
-
-                      Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                          Box(
-                              Modifier
-                                  .size(96.dp)
-                                  .border(2.dp, Ui.LightText, CircleShape)
-                                  .clip(CircleShape)
-                                  .clickable { togglePlayPause(live) },
-                              contentAlignment = Alignment.Center
-                          ) {
-                              Icon(
-                                  painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-                                  "Play/Pause",
-                                  tint = Ui.LightText,
-                                  modifier = Modifier.size(40.dp)
-                              )
-                          }
-                          Spacer(Modifier.height(8.dp))
-                          Text("Play/Pause", color = Ui.LightText, fontSize = 13.sp)
-                      }
-
-                      Column(
-                          Modifier
-                              .width(96.dp)
-                              .clickable { playNext(live) },
-                          horizontalAlignment = Alignment.CenterHorizontally
-                      ) {
-                          Icon(painterResource(R.drawable.ic_skip_next), "Next", tint = Ui.LightText, modifier = Modifier.size(76.dp))
-                          Spacer(Modifier.height(8.dp))
-                          Text("Next", color = Ui.LightText, fontSize = 16.sp)
-                      }
+                  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                      PlayerButton(R.drawable.ic_star4, "Ulangi", Modifier.weight(1f)) { AudioPlayer.replay(live) }
+                      PlayerButton(
+                          if (playing) R.drawable.ic_pause_round else R.drawable.ic_play_outline,
+                          if (playing) "Pause" else "Play", Modifier.weight(1f), ring = true
+                      ) { togglePlayPause(live) }
+                      PlayerButton(R.drawable.ic_clover, "Next", Modifier.weight(1f)) { playNext(live) }
                   }
 
                   Spacer(Modifier.height(24.dp))
+              }
+          }
+
+          @Composable
+          private fun PlayerButton(icon: Int, label: String, modifier: Modifier, ring: Boolean = false, onClick: () -> Unit) {
+              Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+                  Box(
+                      Modifier.size(84.dp).clip(CircleShape)
+                          .border(2.dp, if (ring) Ui.LightText else Color.Transparent, CircleShape)
+                          .clickable(onClick = onClick),
+                      contentAlignment = Alignment.Center
+                  ) {
+                      Icon(painterResource(icon), label, tint = Ui.LightText, modifier = Modifier.size(if (ring) 40.dp else 52.dp))
+                  }
+                  Spacer(Modifier.height(8.dp))
+                  Text(label, color = Ui.LightText, fontSize = 14.sp, maxLines = 1)
               }
           }
 
@@ -1233,7 +1166,7 @@ jobs:
                                       Column(Modifier.weight(1f)) {
                                           Text(
                                               track.title,
-                                              color = Color.White,
+                                              color = Color.Black,
                                               fontWeight = FontWeight.SemiBold,
                                               fontSize = 15.sp,
                                               maxLines = 2
@@ -1241,7 +1174,7 @@ jobs:
                                           Text("Didownload", color = Ui.TextSecondary, fontSize = 12.sp)
                                       }
                                       IconButton(onClick = { AudioPlayer.play(track) }) {
-                                          Icon(painterResource(R.drawable.ic_play), "Putar", tint = Color.White)
+                                          Icon(painterResource(R.drawable.ic_play), "Putar", tint = Color.Black)
                                       }
                                   }
                               }
@@ -1255,6 +1188,16 @@ jobs:
           cat > app/src/main/java/com/rizzxy/music/ui/SettingScreen.kt <<'EOF'
           package com.rizzxy.music.ui
 
+          import android.content.Intent
+          import androidx.activity.compose.rememberLauncherForActivityResult
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.compose.material3.OutlinedTextField
+          import androidx.compose.material3.OutlinedTextFieldDefaults
+          import androidx.compose.material3.Slider
+          import androidx.compose.runtime.saveable.rememberSaveable
+          import androidx.compose.ui.platform.LocalContext
+          import androidx.compose.ui.text.style.TextOverflow
+          import kotlin.math.roundToInt
           import androidx.compose.foundation.Canvas
           import androidx.compose.foundation.background
           import androidx.compose.foundation.border
@@ -1288,167 +1231,166 @@ jobs:
           import com.rizzxy.music.R
           import com.rizzxy.music.data.MusicStore
 
+          object ProfileStore {
+              private lateinit var prefs: android.content.SharedPreferences
+              private val values = mutableStateMapOf<String, String>()
+
+              fun init(context: android.content.Context) {
+                  prefs = context.getSharedPreferences("profile", android.content.Context.MODE_PRIVATE)
+                  prefs.all.forEach { (k, v) -> values[k] = v.toString() }
+              }
+
+              fun get(key: String): String? = values[key]
+              fun set(key: String, value: String) {
+                  values[key] = value
+                  prefs.edit().putString(key, value).apply()
+              }
+              fun reset() {
+                  values.clear()
+                  prefs.edit().clear().apply()
+              }
+              val scale: Float get() = get("scale")?.toFloatOrNull() ?: 1f
+          }
+
+          @Composable
+          private fun Photo(key: String, modifier: Modifier, fallback: String? = null) {
+              val model = ProfileStore.get(key) ?: fallback
+              if (model != null) AsyncImage(model, null, modifier, contentScale = ContentScale.Crop)
+          }
+
           @Composable
           fun SettingScreen() {
+              var menu by remember { mutableStateOf(false) }
               var confirm by remember { mutableStateOf(false) }
+              var pending by rememberSaveable { mutableStateOf("") }
+              val context = LocalContext.current
+              val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                  if (uri != null) {
+                      runCatching {
+                          context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                      }
+                      ProfileStore.set(pending, uri.toString())
+                  }
+              }
+              fun pick(key: String) {
+                  pending = key
+                  picker.launch(arrayOf("image/*"))
+              }
               val fav = MusicStore.saved.firstOrNull()
 
-              Column(
-                  Modifier
-                      .fillMaxSize()
-                      .background(Ui.LightBg)
-                      .verticalScroll(rememberScrollState())
-              ) {
-                  Box(Modifier.fillMaxWidth().height(300.dp)) {
-                      Box(
-                          Modifier
-                              .fillMaxSize()
-                              .background(Brush.verticalGradient(0f to Color(0xFF3B2A1F), 1f to Color(0xFF15100C)))
-                      )
-                      Box(
-                          Modifier
-                              .fillMaxSize()
-                              .background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.White))
-                      )
-                      Box(
-                          Modifier
-                              .align(Alignment.TopStart)
-                              .padding(16.dp)
-                              .size(48.dp)
-                              .clip(CircleShape)
-                              .background(Color(0x66000000)),
-                          contentAlignment = Alignment.Center
-                      ) {
-                          ScanGlyph()
+              Column(Modifier.fillMaxSize().background(Ui.LightBg).verticalScroll(rememberScrollState())) {
+                  Box(Modifier.fillMaxWidth().height(210.dp)) {
+                      Box(Modifier.fillMaxWidth().height(145.dp).background(Color(0xFF2A1E16)).clickable { pick("banner") }) {
+                          Photo("banner", Modifier.fillMaxSize())
+                          Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.75f to Color.Transparent, 1f to Color.White)))
                       }
                       Box(
-                          Modifier
-                              .align(Alignment.TopEnd)
-                              .padding(16.dp)
-                              .size(48.dp)
-                              .clip(CircleShape)
-                              .background(Color(0x66000000))
-                              .clickable { confirm = true },
+                          Modifier.padding(8.dp).size(33.dp).clip(CircleShape).background(Color(0x66000000))
+                              .clickable { pick("banner") },
                           contentAlignment = Alignment.Center
-                      ) {
-                          MenuGlyph()
-                      }
+                      ) { ScanGlyph() }
                       Box(
-                          Modifier
-                              .align(Alignment.TopEnd)
-                              .padding(top = 84.dp, end = 16.dp)
-                              .width(190.dp)
-                              .clip(RoundedCornerShape(18.dp))
-                              .background(Color.White)
-                              .padding(horizontal = 16.dp, vertical = 14.dp)
+                          Modifier.align(Alignment.TopEnd).padding(8.dp).size(33.dp).clip(CircleShape)
+                              .background(Color(0x66000000)).clickable { menu = true },
+                          contentAlignment = Alignment.Center
+                      ) { MenuGlyph() }
+                      Text(
+                          ProfileStore.get("name") ?: "Nama Mu",
+                          color = Ui.LightText, fontSize = 40.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                          modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 105.dp, bottom = 12.dp)
+                              .clickable { menu = true }
+                      )
+                      Box(Modifier.align(Alignment.BottomEnd).padding(end = 4.dp).clickable { pick("avatar") }) { Avatar() }
+                      Box(
+                          Modifier.align(Alignment.TopEnd).padding(top = 62.dp, end = 5.dp).width(130.dp)
+                              .clip(RoundedCornerShape(12.dp)).background(Color.White).clickable { menu = true }.padding(14.dp)
                       ) {
                           Text(
-                              "Apa Lagu Favorit Mu?",
-                              color = Ui.LightText,
-                              fontSize = 18.sp,
-                              fontWeight = FontWeight.Bold
+                              ProfileStore.get("bubble") ?: "Apa Lagu Favorit Mu?",
+                              color = Ui.LightText, fontSize = 11.sp, lineHeight = 14.sp,
+                              fontWeight = FontWeight.Bold, maxLines = 3
                           )
                       }
                   }
 
-                  Row(
-                      Modifier
-                          .fillMaxWidth()
-                          .offset(y = (-70).dp)
-                          .padding(horizontal = 24.dp),
-                      verticalAlignment = Alignment.CenterVertically
-                  ) {
-                      Text(
-                          "Nama Mu",
-                          color = Ui.LightText,
-                          fontSize = 40.sp,
-                          maxLines = 1,
-                          modifier = Modifier.weight(1f)
-                      )
-                      Avatar()
-                  }
-
-                  Row(
-                      Modifier.fillMaxWidth().padding(horizontal = 32.dp),
-                      horizontalArrangement = Arrangement.spacedBy(48.dp)
-                  ) {
+                  Row(Modifier.padding(start = 12.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                       StatItem(R.drawable.ic_download, "Download: ${MusicStore.downloads.size}")
                       StatItem(R.drawable.ic_music_note, "Full Playlist: ${MusicStore.saved.size}")
                   }
 
-                  Spacer(Modifier.height(32.dp))
-
-                  Text(
-                      "My Fav Music",
-                      color = Ui.LightText,
-                      fontSize = 18.sp,
-                      modifier = Modifier.padding(horizontal = 24.dp)
-                  )
-                  Spacer(Modifier.height(10.dp))
-                  Column(Modifier.padding(horizontal = 24.dp)) {
+                  Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                      Text("My Fav Music", color = Ui.LightText, fontSize = 11.sp)
+                      Spacer(Modifier.height(6.dp))
                       Box(
-                          Modifier
-                              .size(70.dp)
-                              .clip(RoundedCornerShape(8.dp))
-                              .border(3.dp, Color(0xFF8A8A8A), RoundedCornerShape(8.dp))
-                              .background(Color(0xFF3A3A3A))
+                          Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF8A8A8A))
+                              .clickable { pick("fav") }.padding(3.dp)
                       ) {
-                          if (fav != null) {
-                              AsyncImage(
-                                  model = fav.thumbnail,
-                                  contentDescription = fav.title,
-                                  placeholder = ColorPainter(Color(0xFF3A3A3A)),
-                                  error = ColorPainter(Color(0xFF3A3A3A)),
-                                  contentScale = ContentScale.Crop,
-                                  modifier = Modifier.fillMaxSize()
-                              )
-                          }
+                          Photo("fav", Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)), fav?.thumbnail)
                       }
                       Spacer(Modifier.height(6.dp))
-                      Text(fav?.title ?: "Judul Lagu", color = Ui.LightText, fontSize = 15.sp, maxLines = 1)
-                  }
-
-                  Spacer(Modifier.height(24.dp))
-
-                  Row(
-                      Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                      horizontalArrangement = Arrangement.spacedBy(16.dp)
-                  ) {
-                      Box(
-                          Modifier
-                              .weight(1f)
-                              .height(280.dp)
-                              .clip(RoundedCornerShape(16.dp))
-                              .background(Brush.verticalGradient(0f to Color(0xFF3B4A44), 1f to Color(0xFF1A201E)))
-                      ) {
-                          Box(
-                              Modifier
-                                  .align(Alignment.TopStart)
-                                  .padding(12.dp)
-                                  .background(Color.White)
-                                  .padding(horizontal = 18.dp, vertical = 8.dp)
-                          ) {
-                              Text("Di sematkan", color = Color.Black, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                          }
-                      }
-                      Box(
-                          Modifier
-                              .weight(1f)
-                              .height(280.dp)
-                              .clip(RoundedCornerShape(16.dp))
-                              .background(Brush.verticalGradient(0f to Color(0xFFB9C4D6), 1f to Color(0xFF2A2F3D)))
+                      Text(
+                          ProfileStore.get("favTitle") ?: fav?.title ?: "Judul Lagu",
+                          color = Ui.LightText, fontSize = 11.sp, maxLines = 1,
+                          modifier = Modifier.clickable { menu = true }
                       )
                   }
 
-                  Spacer(Modifier.height(16.dp))
-
-                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                      TextButton(onClick = { confirm = true }) {
-                          Text("Hapus semua download", color = Ui.Red)
+                  Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                      listOf("pin1", "pin2").forEach { key ->
+                          Box(
+                              Modifier.weight(1f).aspectRatio(0.61f).clip(RoundedCornerShape(8.dp))
+                                  .background(Color(0xFF3A3A3A)).clickable { pick(key) }
+                          ) {
+                              Photo(key, Modifier.fillMaxSize())
+                              if (key == "pin1") {
+                                  Text(
+                                      "Di sematkan", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                      modifier = Modifier.padding(top = 9.dp).background(Color.White)
+                                          .padding(horizontal = 18.dp, vertical = 5.dp)
+                                  )
+                              }
+                          }
                       }
                   }
+                  Spacer(Modifier.height(96.dp))
+              }
 
-                  Spacer(Modifier.height(24.dp))
+              if (menu) {
+                  var size by remember { mutableFloatStateOf(ProfileStore.scale) }
+                  AlertDialog(
+                      onDismissRequest = { menu = false },
+                      containerColor = Color.White,
+                      title = { Text("Atur tampilan", color = Ui.LightText) },
+                      text = {
+                          Column(Modifier.verticalScroll(rememberScrollState())) {
+                              Text("Ukuran tampilan: ${(size * 100).roundToInt()}%", color = Ui.LightText)
+                              Slider(
+                                  value = size,
+                                  onValueChange = { size = it },
+                                  onValueChangeFinished = { ProfileStore.set("scale", size.toString()) },
+                                  valueRange = 0.7f..1.3f
+                              )
+                              listOf("name" to "Nama", "bubble" to "Teks balon", "favTitle" to "Judul lagu favorit").forEach { (key, label) ->
+                                  OutlinedTextField(
+                                      value = ProfileStore.get(key) ?: "",
+                                      onValueChange = { ProfileStore.set(key, it) },
+                                      label = { Text(label) },
+                                      singleLine = true,
+                                      colors = OutlinedTextFieldDefaults.colors(
+                                          focusedTextColor = Color.Black, unfocusedTextColor = Color.Black
+                                      )
+                                  )
+                              }
+                              TextButton(onClick = { ProfileStore.reset(); menu = false }) {
+                                  Text("Reset tampilan", color = Ui.LightText)
+                              }
+                              TextButton(onClick = { menu = false; confirm = true }) {
+                                  Text("Hapus semua download", color = Ui.Red)
+                              }
+                          }
+                      },
+                      confirmButton = { TextButton(onClick = { menu = false }) { Text("Selesai", color = Ui.LightText) } }
+                  )
               }
 
               if (confirm) {
@@ -1472,7 +1414,7 @@ jobs:
 
           @Composable
           private fun Avatar() {
-              Box(Modifier.size(132.dp)) {
+              Box(Modifier.size(95.dp)) {
                   Box(
                       Modifier
                           .fillMaxSize()
@@ -1481,18 +1423,19 @@ jobs:
                           .border(2.dp, Ui.LightText, CircleShape),
                       contentAlignment = Alignment.Center
                   ) {
-                      Icon(painterResource(R.drawable.ic_user), null, tint = Color.White, modifier = Modifier.size(72.dp))
+                      Icon(painterResource(R.drawable.ic_user), null, tint = Color.White, modifier = Modifier.size(52.dp))
+                      Photo("avatar", Modifier.fillMaxSize())
                   }
                   Box(
                       Modifier
                           .align(Alignment.BottomEnd)
-                          .size(36.dp)
+                          .size(28.dp)
                           .clip(CircleShape)
                           .background(Color.White),
                       contentAlignment = Alignment.Center
                   ) {
                       Box(
-                          Modifier.size(28.dp).clip(CircleShape).background(Ui.Blue),
+                          Modifier.size(23.dp).clip(CircleShape).background(Ui.Blue),
                           contentAlignment = Alignment.Center
                       ) {
                           CheckGlyph()
@@ -1504,15 +1447,15 @@ jobs:
           @Composable
           private fun StatItem(icon: Int, label: String) {
               Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                  Icon(painterResource(icon), null, tint = Ui.LightText, modifier = Modifier.size(40.dp))
+                  Icon(painterResource(icon), null, tint = Ui.LightText, modifier = Modifier.size(24.dp))
                   Spacer(Modifier.height(6.dp))
-                  Text(label, color = Ui.LightText, fontSize = 18.sp)
+                  Text(label, color = Ui.LightText, fontSize = 17.sp)
               }
           }
 
           @Composable
           private fun MenuGlyph() {
-              Canvas(Modifier.size(24.dp)) {
+              Canvas(Modifier.size(19.dp)) {
                   val w = size.width
                   val h = size.height
                   val stroke = 3.dp.toPx()
@@ -1524,7 +1467,7 @@ jobs:
 
           @Composable
           private fun ScanGlyph() {
-              Canvas(Modifier.size(24.dp)) {
+              Canvas(Modifier.size(19.dp)) {
                   val s = size.minDimension
                   val len = s * 0.32f
                   val path = Path().apply {
@@ -1572,6 +1515,10 @@ jobs:
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.draw.clip
           import androidx.compose.ui.draw.shadow
+          import androidx.compose.ui.platform.LocalConfiguration
+          import androidx.compose.ui.platform.LocalDensity
+          import androidx.compose.ui.unit.Density
+          import androidx.compose.runtime.saveable.rememberSaveable
           import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.res.painterResource
           import androidx.compose.ui.unit.dp
@@ -1586,8 +1533,14 @@ jobs:
                   super.onCreate(savedInstanceState)
                   MusicStore.init(this)
                   AudioPlayer.init(this)
+                  ProfileStore.init(this)
                   setContent {
-                      AppTheme { App() }
+                      val base = LocalDensity.current
+                      val auto = (LocalConfiguration.current.smallestScreenWidthDp / 360f).coerceIn(0.85f, 1.4f)
+                      val density = Density(base.density * auto * ProfileStore.scale, 1f)
+                      CompositionLocalProvider(LocalDensity provides density) {
+                          AppTheme { App() }
+                      }
                   }
               }
 
@@ -1605,7 +1558,7 @@ jobs:
 
           @Composable
           private fun App() {
-              var tab by remember { mutableStateOf(Tab.HOME) }
+              var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
               var detail by remember { mutableStateOf<Track?>(null) }
               var showDownloads by remember { mutableStateOf(false) }
 
@@ -1632,7 +1585,9 @@ jobs:
                       })
                   }
               ) { padding ->
-                  Box(Modifier.padding(padding).fillMaxSize()) {
+                  val inner = if (tab == Tab.PROFILE && !showDownloads)
+                  PaddingValues(top = padding.calculateTopPadding()) else padding
+              Box(Modifier.padding(inner).fillMaxSize()) {
                       if (showDownloads) {
                           DownloadsOverlay(
                               onBack = { showDownloads = false },
@@ -1663,15 +1618,15 @@ jobs:
                       val selected = current == t
                       Box(
                           Modifier
-                              .padding(horizontal = 14.dp)
-                              .size(64.dp)
+                              .padding(horizontal = 5.dp)
+                              .size(44.dp)
                               .shadow(6.dp, RoundedCornerShape(12.dp))
                               .clip(RoundedCornerShape(12.dp))
                               .background(if (selected) Ui.LightSelected else Ui.LightBg)
                               .clickable { onSelect(t) },
                           contentAlignment = Alignment.Center
                       ) {
-                          Icon(painterResource(t.icon), t.label, tint = Ui.LightText, modifier = Modifier.size(38.dp))
+                          Icon(painterResource(t.icon), t.label, tint = Ui.LightText, modifier = Modifier.size(26.dp))
                       }
                   }
               }
@@ -1685,9 +1640,9 @@ jobs:
                       verticalAlignment = Alignment.CenterVertically
                   ) {
                       IconButton(onClick = onBack) {
-                          Icon(painterResource(R.drawable.ic_arrow_back), "Kembali", tint = Color.White)
+                          Icon(painterResource(R.drawable.ic_arrow_back), "Kembali", tint = Color.Black)
                       }
-                      Text("Download", color = Color.White, fontSize = 18.sp)
+                      Text("Download", color = Color.Black, fontSize = 18.sp)
                   }
                   Box(Modifier.weight(1f)) {
                       DownloadScreen(onTrackClick = onTrackClick)
