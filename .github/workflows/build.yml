@@ -122,7 +122,7 @@ jobs:
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:supportsRtl="true"
-                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  android:theme="@android:style/Theme.Material.NoActionBar">
 
                   <activity
                       android:name=".MainActivity"
@@ -145,7 +145,7 @@ jobs:
               android:viewportWidth="108"
               android:viewportHeight="108">
               <path
-                  android:fillColor="#007AFF"
+                  android:fillColor="#1DB954"
                   android:pathData="M0,0h108v108h-108z" />
           </vector>
           EOF
@@ -157,7 +157,7 @@ jobs:
               android:viewportWidth="108"
               android:viewportHeight="108">
               <path
-                  android:fillColor="#FFFFFFFF"
+                  android:fillColor="#FF000000"
                   android:pathData="M58,30v38.2c-1.8,-1 -3.8,-1.6 -6,-1.6c-6.6,0 -12,5.4 -12,12s5.4,12 12,12s12,-5.4 12,-12V40h12V30H58z" />
           </vector>
           EOF
@@ -176,152 +176,44 @@ jobs:
           </adaptive-icon>
           EOF
 
-          # ---------- UI icons (semua drawable) ----------
-          cat > app/src/main/res/drawable/ic_search.xml <<'EOF'
+          # ---------- Semua drawable ikon (satu fungsi, tanpa material-icons) ----------
+          mkvec() {
+          cat > "app/src/main/res/drawable/$1.xml" <<VEC
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="24dp"
               android:height="24dp"
               android:viewportWidth="24"
               android:viewportHeight="24">
               <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z" />
+                  android:fillColor="#FFFFFFFF"
+                  android:pathData="$2" />
           </vector>
-          EOF
+          VEC
+          }
 
-          cat > app/src/main/res/drawable/ic_home.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M10,20v-6h4v6h5v-8h3L12,3L2,12h3v8z" />
-          </vector>
-          EOF
+          mkvec ic_search "M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z"
+          mkvec ic_home "M10,20v-6h4v6h5v-8h3L12,3L2,12h3v8z"
+          mkvec ic_download "M19,9h-4V3H9v6H5l7,7l7,-7zM5,18v2h14v-2H5z"
+          mkvec ic_settings "M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94s-0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61l-2.01,-1.58zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6 3.6,1.62 3.6,3.6 -1.62,3.6 -3.6,3.6z"
+          mkvec ic_user "M12,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM12,14c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z"
+          mkvec ic_delete "M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z"
+          mkvec ic_play "M8,5v14l11,-7z"
+          mkvec ic_pause "M6,19h4V5H6v14zM14,5v14h4V5h-4z"
+          mkvec ic_replay "M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 -3.58,-8 -8,-8z"
+          mkvec ic_bookmark "M17,3H7c-1.1,0 -2,0.9 -2,2v16l7,-3 7,3V5c0,-1.1 -0.9,-2 -2,-2z"
+          mkvec ic_bookmark_border "M17,3H7c-1.1,0 -2,0.9 -2,2v16l7,-3 7,3V5c0,-1.1 -0.9,-2 -2,-2zM17,18l-5,-2.18L7,18V5h10v13z"
+          mkvec ic_arrow_back "M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z"
+          mkvec ic_chevron_down "M7.41,8.59L12,13.17l4.59,-4.58L18,10l-6,6 -6,-6z"
+          mkvec ic_more "M6,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM18,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z"
+          mkvec ic_heart "M16.5,3c-1.74,0 -3.41,0.81 -4.5,2.09C10.91,3.81 9.24,3 7.5,3 4.42,3 2,5.42 2,8.5c0,3.78 3.4,6.86 8.55,11.54L12,21.35l1.45,-1.32C18.6,15.36 22,12.28 22,8.5 22,5.42 19.58,3 16.5,3zm-4.4,15.55l-0.1,0.1 -0.1,-0.1C7.14,14.24 4,11.39 4,8.5 4,6.5 5.5,5 7.5,5c1.54,0 3.04,0.99 3.57,2.36h1.87C13.46,5.99 14.96,5 16.5,5c2,0 3.5,1.5 3.5,3.5 0,2.89 -3.14,5.74 -7.9,10.05z"
+          mkvec ic_heart_filled "M12,21.35l-1.45,-1.32C5.4,15.36 2,12.28 2,8.5 2,5.42 4.42,3 7.5,3c1.74,0 3.41,0.81 4.5,2.09C13.09,3.81 14.76,3 16.5,3 19.58,3 22,5.42 22,8.5c0,3.78 -3.4,6.86 -8.55,11.54L12,21.35z"
+          mkvec ic_shuffle "M10.59,9.17L5.41,4 4,5.41l5.17,5.17 1.42,-1.41zM14.5,4l2.04,2.04L4,18.59 5.41,20 17.96,7.46 20,9.5V4h-5.5zm.33,9.41l-1.41,1.41 3.13,3.13L14.5,20H20v-5.5l-2.04,2.04 -3.13,-3.13z"
+          mkvec ic_skip_prev "M6,6h2v12H6zm3.5,6l8.5,6V6z"
+          mkvec ic_skip_next "M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z"
+          mkvec ic_repeat "M7,7h10v3l4,-4 -4,-4v3H5v6h2V7zm10,10H7v-3l-4,4 4,4v-3h12v-6h-2v4z"
+          mkvec ic_share "M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7c0.05,-0.23 0.09,-0.46 0.09,-0.7s-0.04,-0.47 -0.09,-0.7l7.05,-4.11c0.54,0.5 1.25,0.81 2.04,0.81 1.66,0 3,-1.34 3,-3s-1.34,-3 -3,-3 -3,1.34 -3,3c0,0.24 0.04,0.47 0.09,0.7L8.04,9.81C7.5,9.31 6.79,9 6,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3c0.79,0 1.5,-0.31 2.04,-0.81l7.12,4.16c-0.05,0.21 -0.08,0.43 -0.08,0.65 0,1.61 1.31,2.92 2.92,2.92 1.61,0 2.92,-1.31 2.92,-2.92s-1.31,-2.92 -2.92,-2.92z"
 
-          cat > app/src/main/res/drawable/ic_download.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M19,9h-4V3H9v6H5l7,7l7,-7zM5,18v2h14v-2H5z" />
-          </vector>
-          EOF
-
-          cat > app/src/main/res/drawable/ic_settings.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94s-0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61l-2.01,-1.58zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6 3.6,1.62 3.6,3.6 -1.62,3.6 -3.6,3.6z" />
-          </vector>
-          EOF
-
-          cat > app/src/main/res/drawable/ic_user.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M12,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM12,14c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z" />
-          </vector>
-          EOF
-
-          cat > app/src/main/res/drawable/ic_delete.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z" />
-          </vector>
-          EOF
-
-          cat > app/src/main/res/drawable/ic_play.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M8,5v14l11,-7z" />
-          </vector>
-          EOF
-
-          cat > app/src/main/res/drawable/ic_pause.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M6,19h4V5H6v14zM14,5v14h4V5h-4z" />
-          </vector>
-          EOF
-
-          cat > app/src/main/res/drawable/ic_replay.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 -3.58,-8 -8,-8z" />
-          </vector>
-          EOF
-
-          cat > app/src/main/res/drawable/ic_bookmark.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M17,3H7c-1.1,0 -2,0.9 -2,2v16l7,-3 7,3V5c0,-1.1 -0.9,-2 -2,-2z" />
-          </vector>
-          EOF
-
-          cat > app/src/main/res/drawable/ic_bookmark_border.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M17,3H7c-1.1,0 -2,0.9 -2,2v16l7,-3 7,3V5c0,-1.1 -0.9,-2 -2,-2zM17,18l-5,-2.18L7,18V5h10v13z" />
-          </vector>
-          EOF
-
-          cat > app/src/main/res/drawable/ic_arrow_back.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#FF000000"
-                  android:pathData="M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z" />
-          </vector>
-          EOF
-
-          # ---------- Kotlin sources ----------
+          # ---------- Kotlin: data ----------
           cat > app/src/main/java/com/rizzxy/music/data/Track.kt <<'EOF'
           package com.rizzxy.music.data
 
@@ -485,6 +377,7 @@ jobs:
           }
           EOF
 
+          # ---------- Kotlin: player ----------
           cat > app/src/main/java/com/rizzxy/music/player/AudioPlayer.kt <<'EOF'
           package com.rizzxy.music.player
 
@@ -515,20 +408,39 @@ jobs:
 
               fun play(track: Track) {
                   val player = exo ?: return
-                  current.value = track
-                  val uri = track.localPath?.let { Uri.fromFile(File(it)) } ?: Uri.parse(track.audioUrl)
-                  player.setMediaItem(MediaItem.fromUri(uri))
-                  player.prepare()
+                  if (current.value?.id != track.id) {
+                      current.value = track
+                      val uri = track.localPath?.let { Uri.fromFile(File(it)) } ?: Uri.parse(track.audioUrl)
+                      player.setMediaItem(MediaItem.fromUri(uri))
+                      player.prepare()
+                  }
                   player.play()
               }
 
-              fun replay() {
-                  exo?.apply { seekTo(0); play() }
+              fun togglePlay(track: Track) {
+                  if (current.value?.id == track.id && isPlaying.value) pause() else play(track)
               }
 
-              fun toggle() {
-                  exo?.let { if (it.isPlaying) it.pause() else it.play() }
+              fun pause() {
+                  exo?.pause()
               }
+
+              fun replay(track: Track) {
+                  if (current.value?.id != track.id) {
+                      play(track)
+                  } else {
+                      exo?.seekTo(0)
+                      exo?.play()
+                  }
+              }
+
+              fun seekTo(ms: Long) {
+                  exo?.seekTo(ms)
+              }
+
+              fun positionMs(): Long = exo?.currentPosition ?: 0L
+
+              fun durationMs(): Long = exo?.duration?.takeIf { it > 0 } ?: 0L
 
               fun release() {
                   exo?.release()
@@ -537,34 +449,36 @@ jobs:
           }
           EOF
 
+          # ---------- Kotlin: UI dasar ----------
           cat > app/src/main/java/com/rizzxy/music/ui/Theme.kt <<'EOF'
           package com.rizzxy.music.ui
 
           import androidx.compose.material3.MaterialTheme
-          import androidx.compose.material3.lightColorScheme
+          import androidx.compose.material3.darkColorScheme
           import androidx.compose.runtime.Composable
           import androidx.compose.ui.graphics.Color
-          import androidx.compose.ui.unit.dp
 
-          object IOS {
-              val Background = Color(0xFFF2F2F7)
-              val Card = Color(0xFFFFFFFF)
-              val Accent = Color(0xFF007AFF)
-              val Secondary = Color(0xFF8E8E93)
-              val Separator = Color(0xFFE5E5EA)
-              val Red = Color(0xFFFF3B30)
-              val Radius = 20.dp
+          object Ui {
+              val Black = Color(0xFF000000)
+              val Background = Color(0xFF121212)
+              val Surface = Color(0xFF1A1A1A)
+              val Card = Color(0xFF232323)
+              val Highlight = Color(0xFF404040)
+              val Accent = Color(0xFF1DB954)
+              val TextSecondary = Color(0xFFB3B3B3)
+              val Red = Color(0xFFE91429)
           }
 
           @Composable
-          fun IosTheme(content: @Composable () -> Unit) {
+          fun AppTheme(content: @Composable () -> Unit) {
               MaterialTheme(
-                  colorScheme = lightColorScheme(
-                      primary = IOS.Accent,
-                      background = IOS.Background,
-                      surface = IOS.Card,
-                      onSurface = Color.Black,
-                      onBackground = Color.Black
+                  colorScheme = darkColorScheme(
+                      primary = Ui.Accent,
+                      background = Ui.Background,
+                      surface = Ui.Surface,
+                      onSurface = Color.White,
+                      onBackground = Color.White,
+                      secondary = Ui.TextSecondary
                   ),
                   content = content
               )
@@ -592,26 +506,31 @@ jobs:
           import androidx.compose.ui.draw.shadow
           import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.unit.Dp
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
 
-          fun Modifier.dynamicShadow(pressed: Boolean): Modifier = composed {
+          /** Shadow dinamis: naik saat ditekan, kembali saat dilepas. */
+          fun Modifier.dynamicShadow(pressed: Boolean, radius: Dp = 8.dp): Modifier = composed {
               val elevation by animateDpAsState(
-                  targetValue = if (pressed) 4.dp else 14.dp,
+                  targetValue = if (pressed) 2.dp else 14.dp,
                   animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
                   label = "elevation"
               )
               this.shadow(
                   elevation = elevation,
-                  shape = RoundedCornerShape(IOS.Radius),
-                  ambientColor = Color.Black.copy(alpha = 0.10f),
-                  spotColor = Color.Black.copy(alpha = 0.18f)
+                  shape = RoundedCornerShape(radius),
+                  ambientColor = Color.Black,
+                  spotColor = Color.Black
               )
           }
 
           @Composable
           fun PressableCard(
               modifier: Modifier = Modifier,
+              color: Color = Ui.Card,
+              padding: Dp = 12.dp,
+              radius: Dp = 8.dp,
               onClick: () -> Unit,
               content: @Composable ColumnScope.() -> Unit
           ) {
@@ -625,51 +544,44 @@ jobs:
               Column(
                   modifier = modifier
                       .scale(scale)
-                      .dynamicShadow(pressed)
-                      .clip(RoundedCornerShape(IOS.Radius))
-                      .background(IOS.Card)
+                      .dynamicShadow(pressed, radius)
+                      .clip(RoundedCornerShape(radius))
+                      .background(color)
                       .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-                      .padding(14.dp),
+                      .padding(padding),
                   content = content
               )
           }
 
           @Composable
-          fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+          fun SectionHeader(text: String, modifier: Modifier = Modifier) {
               Text(
                   text = text,
-                  fontSize = 13.sp,
-                  fontWeight = FontWeight.SemiBold,
-                  color = IOS.Secondary,
-                  modifier = modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-              )
-          }
-
-          @Composable
-          fun LargeTitle(text: String, modifier: Modifier = Modifier) {
-              Text(
-                  text = text,
-                  fontSize = 34.sp,
+                  color = Color.White,
+                  fontSize = 24.sp,
                   fontWeight = FontWeight.Bold,
-                  color = Color.Black,
-                  modifier = modifier.padding(horizontal = 20.dp)
+                  modifier = modifier
               )
           }
           EOF
 
+          # ---------- Kotlin: screens ----------
           cat > app/src/main/java/com/rizzxy/music/ui/HomeScreen.kt <<'EOF'
           package com.rizzxy.music.ui
 
           import androidx.compose.foundation.background
           import androidx.compose.foundation.layout.*
-          import androidx.compose.foundation.lazy.LazyRow
-          import androidx.compose.foundation.lazy.items
-          import androidx.compose.foundation.shape.RoundedCornerShape
-          import androidx.compose.material3.*
+          import androidx.compose.foundation.lazy.grid.GridCells
+          import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+          import androidx.compose.foundation.lazy.grid.items
+          import androidx.compose.material3.Icon
+          import androidx.compose.material3.IconButton
+          import androidx.compose.material3.Text
           import androidx.compose.runtime.Composable
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.layout.ContentScale
           import androidx.compose.ui.res.painterResource
           import androidx.compose.ui.text.font.FontWeight
@@ -685,41 +597,42 @@ jobs:
               Column(
                   Modifier
                       .fillMaxSize()
-                      .background(IOS.Background)
-                      .padding(top = 16.dp)
+                      .background(Ui.Background)
+                      .padding(horizontal = 16.dp, vertical = 12.dp)
               ) {
                   Row(
-                      Modifier.fillMaxWidth().padding(end = 16.dp),
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.SpaceBetween
+                      Modifier.fillMaxWidth(),
+                      verticalAlignment = Alignment.CenterVertically
                   ) {
-                      LargeTitle("Home")
+                      SectionHeader("Home", Modifier.weight(1f))
                       IconButton(onClick = onSearchClick) {
-                          Icon(
-                              painter = painterResource(R.drawable.ic_search),
-                              contentDescription = "Search",
-                              tint = IOS.Accent
-                          )
+                          Icon(painterResource(R.drawable.ic_search), "Cari", tint = Color.White)
                       }
                   }
-
-                  SectionTitle("ALBUM TERSIMPAN")
+                  Text(
+                      "Album yang kamu simpan",
+                      color = Ui.TextSecondary,
+                      fontSize = 14.sp,
+                      modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
+                  )
 
                   if (MusicStore.saved.isEmpty()) {
                       Text(
-                          "Belum ada album tersimpan. Cari musik lalu tekan Simpan.",
-                          color = IOS.Secondary,
-                          fontSize = 14.sp,
-                          modifier = Modifier.padding(horizontal = 20.dp)
+                          "Belum ada album tersimpan. Cari musik lalu tekan ikon hati untuk menyimpannya.",
+                          color = Ui.TextSecondary,
+                          fontSize = 14.sp
                       )
                   } else {
-                      LazyRow(
-                          contentPadding = PaddingValues(horizontal = 20.dp),
-                          horizontalArrangement = Arrangement.spacedBy(14.dp)
+                      LazyVerticalGrid(
+                          columns = GridCells.Fixed(2),
+                          modifier = Modifier.weight(1f),
+                          horizontalArrangement = Arrangement.spacedBy(12.dp),
+                          verticalArrangement = Arrangement.spacedBy(12.dp)
                       ) {
                           items(MusicStore.saved, key = { it.id }) { track ->
                               PressableCard(
-                                  modifier = Modifier.width(160.dp),
+                                  modifier = Modifier.fillMaxWidth(),
+                                  padding = 10.dp,
                                   onClick = { onTrackClick(track) }
                               ) {
                                   AsyncImage(
@@ -728,15 +641,21 @@ jobs:
                                       contentScale = ContentScale.Crop,
                                       modifier = Modifier
                                           .fillMaxWidth()
-                                          .height(160.dp)
-                                          .clip(RoundedCornerShape(14.dp))
+                                          .aspectRatio(1f)
+                                          .clip(RoundedCornerShape(6.dp))
                                   )
                                   Spacer(Modifier.height(10.dp))
                                   Text(
                                       track.title,
-                                      maxLines = 2,
+                                      color = Color.White,
                                       fontWeight = FontWeight.SemiBold,
-                                      fontSize = 14.sp
+                                      fontSize = 14.sp,
+                                      maxLines = 2
+                                  )
+                                  Text(
+                                      if (track.isDownloaded) "Didownload" else "Tersimpan",
+                                      color = Ui.TextSecondary,
+                                      fontSize = 12.sp
                                   )
                               }
                           }
@@ -756,11 +675,16 @@ jobs:
           import androidx.compose.foundation.shape.RoundedCornerShape
           import androidx.compose.foundation.text.KeyboardActions
           import androidx.compose.foundation.text.KeyboardOptions
-          import androidx.compose.material3.*
+          import androidx.compose.material3.CircularProgressIndicator
+          import androidx.compose.material3.Icon
+          import androidx.compose.material3.Text
+          import androidx.compose.material3.TextField
+          import androidx.compose.material3.TextFieldDefaults
           import androidx.compose.runtime.*
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.layout.ContentScale
           import androidx.compose.ui.platform.LocalSoftwareKeyboardController
           import androidx.compose.ui.res.painterResource
@@ -776,23 +700,35 @@ jobs:
           import kotlinx.coroutines.launch
           import kotlinx.coroutines.withContext
 
+          private val GENRES = listOf(
+              "Pop" to 0xFFD81B60L,
+              "Indonesia" to 0xFF00695CL,
+              "Dangdut" to 0xFF2E4BBFL,
+              "Akustik" to 0xFF8E24AAL,
+              "Rock" to 0xFFB85C00L,
+              "Lo-fi" to 0xFF4E7A1EL
+          )
+
           @Composable
-          fun SearchScreen(onBack: () -> Unit, onTrackClick: (Track) -> Unit) {
+          fun SearchScreen(onTrackClick: (Track) -> Unit) {
               var query by remember { mutableStateOf("") }
               var loading by remember { mutableStateOf(false) }
               var results by remember { mutableStateOf<List<Track>>(emptyList()) }
               var error by remember { mutableStateOf<String?>(null) }
+              var searched by remember { mutableStateOf(false) }
               val scope = rememberCoroutineScope()
               val keyboard = LocalSoftwareKeyboardController.current
 
-              fun doSearch() {
-                  if (query.isBlank()) return
+              fun doSearch(q: String) {
+                  if (q.isBlank()) return
+                  query = q
                   keyboard?.hide()
                   loading = true
                   error = null
+                  searched = true
                   scope.launch {
                       try {
-                          val track = withContext(Dispatchers.IO) { MusicApi.search(query) }
+                          val track = withContext(Dispatchers.IO) { MusicApi.search(q) }
                           results = listOfNotNull(track)
                           if (track == null) error = "Lagu tidak ditemukan"
                       } catch (e: Exception) {
@@ -804,69 +740,102 @@ jobs:
                   }
               }
 
-              Column(Modifier.fillMaxSize().background(IOS.Background).padding(top = 8.dp)) {
-                  Row(
-                      Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                      verticalAlignment = Alignment.CenterVertically
-                  ) {
-                      IconButton(onClick = onBack) {
-                          Icon(painterResource(R.drawable.ic_arrow_back), "Kembali", tint = IOS.Accent)
-                      }
-                      Text("Search", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                  }
+              Column(
+                  Modifier
+                      .fillMaxSize()
+                      .background(Ui.Background)
+                      .padding(horizontal = 16.dp, vertical = 12.dp)
+              ) {
+                  SectionHeader("Cari")
+                  Spacer(Modifier.height(16.dp))
 
-                  OutlinedTextField(
+                  TextField(
                       value = query,
                       onValueChange = { query = it },
-                      placeholder = { Text("Cari musik") },
                       singleLine = true,
-                      shape = RoundedCornerShape(14.dp),
-                      colors = OutlinedTextFieldDefaults.colors(
-                          focusedBorderColor = IOS.Accent,
-                          unfocusedBorderColor = IOS.Separator,
-                          focusedContainerColor = IOS.Card,
-                          unfocusedContainerColor = IOS.Card
+                      placeholder = { Text("Apa yang ingin kamu dengarkan?", color = Color(0xFF6A6A6A)) },
+                      leadingIcon = {
+                          Icon(painterResource(R.drawable.ic_search), null, tint = Color.Black)
+                      },
+                      shape = RoundedCornerShape(8.dp),
+                      colors = TextFieldDefaults.colors(
+                          focusedContainerColor = Color.White,
+                          unfocusedContainerColor = Color.White,
+                          focusedIndicatorColor = Color.Transparent,
+                          unfocusedIndicatorColor = Color.Transparent,
+                          focusedTextColor = Color.Black,
+                          unfocusedTextColor = Color.Black,
+                          cursorColor = Color.Black
                       ),
                       keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                      keyboardActions = KeyboardActions(onSearch = { doSearch() }),
-                      modifier = Modifier
-                          .fillMaxWidth()
-                          .padding(horizontal = 16.dp, vertical = 8.dp)
+                      keyboardActions = KeyboardActions(onSearch = { doSearch(query) }),
+                      modifier = Modifier.fillMaxWidth()
                   )
 
-                  if (loading) {
-                      Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                          CircularProgressIndicator(color = IOS.Accent)
-                      }
-                  }
-                  error?.let {
-                      Text(it, color = IOS.Secondary, modifier = Modifier.padding(20.dp))
-                  }
+                  Spacer(Modifier.height(20.dp))
 
-                  LazyColumn(
-                      modifier = Modifier.weight(1f),
-                      contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                      verticalArrangement = Arrangement.spacedBy(12.dp)
-                  ) {
-                      items(results, key = { it.id }) { track ->
-                          PressableCard(
-                              modifier = Modifier.fillMaxWidth(),
-                              onClick = { onTrackClick(track) }
+                  if (!searched) {
+                      Text("Jelajahi semua", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                      Spacer(Modifier.height(12.dp))
+                      GENRES.chunked(2).forEach { row ->
+                          Row(
+                              Modifier.fillMaxWidth(),
+                              horizontalArrangement = Arrangement.spacedBy(12.dp)
                           ) {
-                              Row(verticalAlignment = Alignment.CenterVertically) {
-                                  AsyncImage(
-                                      model = track.thumbnail,
-                                      contentDescription = null,
-                                      contentScale = ContentScale.Crop,
-                                      modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp))
-                                  )
-                                  Spacer(Modifier.width(12.dp))
-                                  Text(
-                                      track.title,
-                                      fontWeight = FontWeight.SemiBold,
-                                      maxLines = 2,
-                                      modifier = Modifier.weight(1f)
-                                  )
+                              row.forEach { (name, c) ->
+                                  PressableCard(
+                                      modifier = Modifier.weight(1f).height(96.dp),
+                                      color = Color(c),
+                                      padding = 12.dp,
+                                      onClick = { doSearch(name) }
+                                  ) {
+                                      Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                  }
+                              }
+                          }
+                          Spacer(Modifier.height(12.dp))
+                      }
+                  } else {
+                      if (loading) {
+                          CircularProgressIndicator(
+                              color = Ui.Accent,
+                              modifier = Modifier
+                                  .align(Alignment.CenterHorizontally)
+                                  .padding(16.dp)
+                          )
+                      }
+                      error?.let {
+                          Text(it, color = Ui.TextSecondary, modifier = Modifier.padding(vertical = 8.dp))
+                      }
+                      LazyColumn(
+                          modifier = Modifier.weight(1f),
+                          verticalArrangement = Arrangement.spacedBy(10.dp)
+                      ) {
+                          items(results, key = { it.id }) { track ->
+                              PressableCard(
+                                  modifier = Modifier.fillMaxWidth(),
+                                  padding = 10.dp,
+                                  onClick = { onTrackClick(track) }
+                              ) {
+                                  Row(verticalAlignment = Alignment.CenterVertically) {
+                                      AsyncImage(
+                                          model = track.thumbnail,
+                                          contentDescription = null,
+                                          contentScale = ContentScale.Crop,
+                                          modifier = Modifier.size(56.dp).clip(RoundedCornerShape(4.dp))
+                                      )
+                                      Spacer(Modifier.width(12.dp))
+                                      Column(Modifier.weight(1f)) {
+                                          Text(
+                                              track.title,
+                                              color = Color.White,
+                                              fontWeight = FontWeight.SemiBold,
+                                              fontSize = 15.sp,
+                                              maxLines = 2
+                                          )
+                                          Text("Lagu", color = Ui.TextSecondary, fontSize = 13.sp)
+                                      }
+                                  }
                               }
                           }
                       }
@@ -875,18 +844,33 @@ jobs:
           }
           EOF
 
-          cat > app/src/main/java/com/rizzxy/music/ui/DetailScreen.kt <<'EOF'
+          cat > app/src/main/java/com/rizzxy/music/ui/PlayerScreen.kt <<'EOF'
           package com.rizzxy.music.ui
 
+          import android.content.Context
+          import android.content.Intent
           import androidx.compose.foundation.background
+          import androidx.compose.foundation.clickable
           import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.shape.CircleShape
           import androidx.compose.foundation.shape.RoundedCornerShape
-          import androidx.compose.material3.*
+          import androidx.compose.material3.ExperimentalMaterial3Api
+          import androidx.compose.material3.HorizontalDivider
+          import androidx.compose.material3.Icon
+          import androidx.compose.material3.IconButton
+          import androidx.compose.material3.ModalBottomSheet
+          import androidx.compose.material3.Slider
+          import androidx.compose.material3.SliderDefaults
+          import androidx.compose.material3.Text
           import androidx.compose.runtime.*
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.draw.aspectRatio
+          import androidx.compose.ui.graphics.Brush
+          import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.layout.ContentScale
+          import androidx.compose.ui.platform.LocalContext
           import androidx.compose.ui.res.painterResource
           import androidx.compose.ui.text.font.FontWeight
           import androidx.compose.ui.text.style.TextAlign
@@ -898,144 +882,292 @@ jobs:
           import com.rizzxy.music.data.MusicStore
           import com.rizzxy.music.data.Track
           import com.rizzxy.music.player.AudioPlayer
+          import kotlinx.coroutines.CoroutineScope
           import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.delay
           import kotlinx.coroutines.launch
           import kotlinx.coroutines.withContext
 
+          private fun formatTime(ms: Long): String {
+              val s = (ms / 1000).coerceAtLeast(0L)
+              return "%d:%02d".format(s / 60, s % 60)
+          }
+
+          private fun shareTrack(context: Context, track: Track) {
+              val intent = Intent(Intent.ACTION_SEND).apply {
+                  type = "text/plain"
+                  putExtra(Intent.EXTRA_TEXT, track.title)
+              }
+              context.startActivity(Intent.createChooser(intent, "Bagikan"))
+          }
+
+          private fun startDownload(scope: CoroutineScope, track: Track) {
+              if (track.isDownloaded || MusicStore.downloading.contains(track.id)) return
+              MusicStore.downloading.add(track.id)
+              scope.launch {
+                  try {
+                      val file = MusicStore.targetFileFor(track)
+                      withContext(Dispatchers.IO) { MusicApi.download(track, file) }
+                      MusicStore.markDownloaded(track, file.absolutePath)
+                  } catch (e: Exception) {
+                      // gagal download, status dikembalikan di finally
+                  } finally {
+                      MusicStore.downloading.remove(track.id)
+                  }
+              }
+          }
+
+          @OptIn(ExperimentalMaterial3Api::class)
           @Composable
-          fun DetailScreen(track: Track, onBack: () -> Unit) {
+          fun PlayerScreen(track: Track, onClose: () -> Unit) {
               val scope = rememberCoroutineScope()
-              val current = AudioPlayer.current.value
-              val playing = AudioPlayer.isPlaying.value && current?.id == track.id
+              val context = LocalContext.current
+              val live = MusicStore.downloads.firstOrNull { it.id == track.id } ?: track
+              val isCurrent = AudioPlayer.current.value?.id == track.id
+              val playing = isCurrent && AudioPlayer.isPlaying.value
               val saved = MusicStore.isSaved(track.id)
               val downloading = MusicStore.downloading.contains(track.id)
-              val liveTrack = MusicStore.downloads.firstOrNull { it.id == track.id } ?: track
+
+              var position by remember { mutableLongStateOf(0L) }
+              var duration by remember { mutableLongStateOf(0L) }
+              var dragging by remember { mutableStateOf(false) }
+              var dragValue by remember { mutableFloatStateOf(0f) }
+              var showSheet by remember { mutableStateOf(false) }
+
+              LaunchedEffect(track.id) {
+                  while (true) {
+                      if (!dragging) {
+                          val mine = AudioPlayer.current.value?.id == track.id
+                          position = if (mine) AudioPlayer.positionMs() else 0L
+                          duration = if (mine) AudioPlayer.durationMs() else 0L
+                      }
+                      delay(250)
+                  }
+              }
+
+              val progress = when {
+                  dragging -> dragValue
+                  duration > 0 -> (position.toFloat() / duration).coerceIn(0f, 1f)
+                  else -> 0f
+              }
 
               Column(
                   Modifier
                       .fillMaxSize()
-                      .background(IOS.Background)
-                      .padding(top = 8.dp, start = 20.dp, end = 20.dp)
+                      .background(Brush.verticalGradient(listOf(Color(0xFF1E3B35), Ui.Background)))
+                      .padding(horizontal = 16.dp)
               ) {
-                  IconButton(onClick = onBack) {
-                      Icon(painterResource(R.drawable.ic_arrow_back), "Kembali", tint = IOS.Accent)
+                  Row(
+                      Modifier.fillMaxWidth().padding(top = 8.dp),
+                      verticalAlignment = Alignment.CenterVertically
+                  ) {
+                      IconButton(onClick = onClose) {
+                          Icon(painterResource(R.drawable.ic_chevron_down), "Tutup", tint = Color.White)
+                      }
+                      Text(
+                          "Sedang diputar",
+                          color = Color.White,
+                          fontSize = 13.sp,
+                          fontWeight = FontWeight.SemiBold,
+                          textAlign = TextAlign.Center,
+                          modifier = Modifier.weight(1f)
+                      )
+                      IconButton(onClick = { showSheet = true }) {
+                          Icon(painterResource(R.drawable.ic_more), "Menu", tint = Color.White)
+                      }
                   }
 
-                  Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                      Spacer(Modifier.height(12.dp))
-                      AsyncImage(
-                          model = track.thumbnail,
-                          contentDescription = track.title,
-                          contentScale = ContentScale.Crop,
-                          modifier = Modifier
-                              .size(260.dp)
-                              .dynamicShadow(pressed = false)
-                              .clip(RoundedCornerShape(IOS.Radius))
-                      )
-                      Spacer(Modifier.height(24.dp))
-                      Text(
-                          track.title,
-                          fontSize = 22.sp,
-                          fontWeight = FontWeight.Bold,
-                          textAlign = TextAlign.Center
-                      )
-                      Spacer(Modifier.height(4.dp))
-                      Text(
-                          if (liveTrack.isDownloaded) "Tersimpan di perangkat" else "Streaming",
-                          color = IOS.Secondary,
-                          fontSize = 14.sp
-                      )
-                      Spacer(Modifier.height(28.dp))
+                  Spacer(Modifier.height(20.dp))
 
-                      Button(
-                          onClick = {
-                              if (current?.id == track.id) AudioPlayer.toggle()
-                              else AudioPlayer.play(liveTrack)
-                          },
-                          shape = RoundedCornerShape(16.dp),
-                          colors = ButtonDefaults.buttonColors(containerColor = IOS.Accent),
-                          modifier = Modifier.fillMaxWidth().height(52.dp)
+                  AsyncImage(
+                      model = track.thumbnail,
+                      contentDescription = track.title,
+                      contentScale = ContentScale.Crop,
+                      modifier = Modifier
+                          .fillMaxWidth()
+                          .aspectRatio(1f)
+                          .dynamicShadow(pressed = false, radius = 8.dp)
+                          .clip(RoundedCornerShape(8.dp))
+                  )
+
+                  Spacer(Modifier.height(24.dp))
+
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                      Column(Modifier.weight(1f)) {
+                          Text(
+                              live.title,
+                              color = Color.White,
+                              fontSize = 22.sp,
+                              fontWeight = FontWeight.Bold,
+                              maxLines = 2
+                          )
+                          Spacer(Modifier.height(4.dp))
+                          Text(
+                              if (live.isDownloaded) "Tersimpan di perangkat" else "Streaming",
+                              color = Ui.TextSecondary,
+                              fontSize = 14.sp,
+                              maxLines = 1
+                          )
+                      }
+                      IconButton(onClick = {
+                          if (saved) MusicStore.removeSaved(track.id) else MusicStore.addSaved(live)
+                      }) {
+                          Icon(
+                              painterResource(if (saved) R.drawable.ic_heart_filled else R.drawable.ic_heart),
+                              "Suka",
+                              tint = if (saved) Ui.Accent else Color.White
+                          )
+                      }
+                  }
+
+                  Spacer(Modifier.height(12.dp))
+
+                  Slider(
+                      value = progress,
+                      onValueChange = {
+                          dragging = true
+                          dragValue = it
+                      },
+                      onValueChangeFinished = {
+                          if (duration > 0) {
+                              val target = (dragValue * duration).toLong()
+                              AudioPlayer.seekTo(target)
+                              position = target
+                          }
+                          dragging = false
+                      },
+                      colors = SliderDefaults.colors(
+                          thumbColor = Color.White,
+                          activeTrackColor = Color.White,
+                          inactiveTrackColor = Ui.Highlight
+                      ),
+                      modifier = Modifier.fillMaxWidth()
+                  )
+
+                  Row(
+                      Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                      horizontalArrangement = Arrangement.SpaceBetween
+                  ) {
+                      Text(
+                          formatTime(if (dragging) (dragValue * duration).toLong() else position),
+                          color = Ui.TextSecondary,
+                          fontSize = 12.sp
+                      )
+                      Text(formatTime(duration), color = Ui.TextSecondary, fontSize = 12.sp)
+                  }
+
+                  Spacer(Modifier.height(16.dp))
+
+                  Row(
+                      Modifier.fillMaxWidth(),
+                      horizontalArrangement = Arrangement.SpaceBetween,
+                      verticalAlignment = Alignment.CenterVertically
+                  ) {
+                      Icon(painterResource(R.drawable.ic_shuffle), null, tint = Ui.TextSecondary, modifier = Modifier.size(28.dp))
+                      Icon(painterResource(R.drawable.ic_skip_prev), null, tint = Ui.TextSecondary, modifier = Modifier.size(36.dp))
+                      Box(
+                          Modifier
+                              .size(72.dp)
+                              .clip(CircleShape)
+                              .background(Color.White)
+                              .clickable { AudioPlayer.togglePlay(live) },
+                          contentAlignment = Alignment.Center
                       ) {
                           Icon(
                               painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-                              contentDescription = null
+                              null,
+                              tint = Color.Black,
+                              modifier = Modifier.size(36.dp)
                           )
-                          Spacer(Modifier.width(8.dp))
-                          Text(if (playing) "Jeda" else "Putar", fontWeight = FontWeight.SemiBold)
                       }
-
-                      Spacer(Modifier.height(12.dp))
-
-                      OutlinedButton(
-                          onClick = {
-                              AudioPlayer.play(liveTrack)
-                              AudioPlayer.replay()
-                          },
-                          shape = RoundedCornerShape(16.dp),
-                          modifier = Modifier.fillMaxWidth().height(52.dp)
-                      ) {
-                          Icon(painterResource(R.drawable.ic_replay), contentDescription = null)
-                          Spacer(Modifier.width(8.dp))
-                          Text("Putar Ulang", fontWeight = FontWeight.SemiBold)
-                      }
-
-                      Spacer(Modifier.height(20.dp))
-
-                      PressableCard(modifier = Modifier.fillMaxWidth(), onClick = {
-                          if (!liveTrack.isDownloaded && !downloading) {
-                              MusicStore.downloading.add(track.id)
-                              scope.launch {
-                                  try {
-                                      val file = MusicStore.targetFileFor(track)
-                                      withContext(Dispatchers.IO) { MusicApi.download(track, file) }
-                                      MusicStore.markDownloaded(track, file.absolutePath)
-                                  } catch (e: Exception) {
-                                      // gagal download: state dikembalikan di finally
-                                  } finally {
-                                      MusicStore.downloading.remove(track.id)
-                                  }
-                              }
-                          }
-                      }) {
-                          Row(verticalAlignment = Alignment.CenterVertically) {
-                              Icon(painterResource(R.drawable.ic_download), null, tint = IOS.Accent)
-                              Spacer(Modifier.width(12.dp))
-                              Text(
-                                  when {
-                                      liveTrack.isDownloaded -> "Sudah didownload"
-                                      downloading -> "Mengunduh..."
-                                      else -> "Download music"
-                                  },
-                                  fontWeight = FontWeight.SemiBold,
-                                  modifier = Modifier.weight(1f)
-                              )
-                              if (downloading) CircularProgressIndicator(
-                                  modifier = Modifier.size(20.dp), strokeWidth = 2.dp
-                              )
-                          }
-                      }
-
-                      Spacer(Modifier.height(12.dp))
-
-                      PressableCard(modifier = Modifier.fillMaxWidth(), onClick = {
-                          if (saved) MusicStore.removeSaved(track.id) else MusicStore.addSaved(liveTrack)
-                      }) {
-                          Row(verticalAlignment = Alignment.CenterVertically) {
-                              Icon(
-                                  painterResource(
-                                      if (saved) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border
-                                  ),
-                                  null,
-                                  tint = IOS.Accent
-                              )
-                              Spacer(Modifier.width(12.dp))
-                              Text(
-                                  if (saved) "Tersimpan di Saved List" else "Add to Saved List",
-                                  fontWeight = FontWeight.SemiBold
-                              )
-                          }
+                      Icon(painterResource(R.drawable.ic_skip_next), null, tint = Ui.TextSecondary, modifier = Modifier.size(36.dp))
+                      IconButton(onClick = { AudioPlayer.replay(live) }) {
+                          Icon(painterResource(R.drawable.ic_repeat), "Putar ulang", tint = Color.White)
                       }
                   }
+
+                  Spacer(Modifier.weight(1f))
+
+                  Row(
+                      Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                      horizontalArrangement = Arrangement.End
+                  ) {
+                      IconButton(onClick = { shareTrack(context, track) }) {
+                          Icon(painterResource(R.drawable.ic_share), "Bagikan", tint = Color.White)
+                      }
+                  }
+              }
+
+              if (showSheet) {
+                  ModalBottomSheet(
+                      onDismissRequest = { showSheet = false },
+                      containerColor = Color(0xFF2A2A2A)
+                  ) {
+                      Row(
+                          Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                          verticalAlignment = Alignment.CenterVertically
+                      ) {
+                          AsyncImage(
+                              model = track.thumbnail,
+                              contentDescription = null,
+                              contentScale = ContentScale.Crop,
+                              modifier = Modifier.size(56.dp).clip(RoundedCornerShape(6.dp))
+                          )
+                          Spacer(Modifier.width(12.dp))
+                          Column(Modifier.weight(1f)) {
+                              Text(track.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                              Text(
+                                  if (live.isDownloaded) "Didownload" else "Streaming",
+                                  color = Ui.TextSecondary,
+                                  fontSize = 13.sp
+                              )
+                          }
+                      }
+                      HorizontalDivider(color = Color(0xFF3A3A3A))
+
+                      SheetItem(
+                          icon = if (saved) R.drawable.ic_heart_filled else R.drawable.ic_heart,
+                          label = if (saved) "Hapus dari Saved List" else "Suka / Add to Saved List"
+                      ) {
+                          if (saved) MusicStore.removeSaved(track.id) else MusicStore.addSaved(live)
+                          showSheet = false
+                      }
+                      SheetItem(
+                          icon = R.drawable.ic_download,
+                          label = when {
+                              live.isDownloaded -> "Sudah didownload"
+                              downloading -> "Mengunduh..."
+                              else -> "Download music"
+                          }
+                      ) {
+                          startDownload(scope, track)
+                          showSheet = false
+                      }
+                      SheetItem(icon = R.drawable.ic_share, label = "Bagikan") {
+                          shareTrack(context, track)
+                          showSheet = false
+                      }
+                      SheetItem(icon = R.drawable.ic_repeat, label = "Putar Ulang") {
+                          AudioPlayer.replay(live)
+                          showSheet = false
+                      }
+                      Spacer(Modifier.height(24.dp))
+                  }
+              }
+          }
+
+          @Composable
+          private fun SheetItem(icon: Int, label: String, onClick: () -> Unit) {
+              Row(
+                  Modifier
+                      .fillMaxWidth()
+                      .clickable(onClick = onClick)
+                      .padding(horizontal = 20.dp, vertical = 16.dp),
+                  verticalAlignment = Alignment.CenterVertically
+              ) {
+                  Icon(painterResource(icon), null, tint = Color.White, modifier = Modifier.size(24.dp))
+                  Spacer(Modifier.width(18.dp))
+                  Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
               }
           }
           EOF
@@ -1048,11 +1180,14 @@ jobs:
           import androidx.compose.foundation.lazy.LazyColumn
           import androidx.compose.foundation.lazy.items
           import androidx.compose.foundation.shape.RoundedCornerShape
-          import androidx.compose.material3.*
+          import androidx.compose.material3.Icon
+          import androidx.compose.material3.IconButton
+          import androidx.compose.material3.Text
           import androidx.compose.runtime.Composable
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.layout.ContentScale
           import androidx.compose.ui.res.painterResource
           import androidx.compose.ui.text.font.FontWeight
@@ -1067,43 +1202,56 @@ jobs:
           @Composable
           fun DownloadScreen(onTrackClick: (Track) -> Unit) {
               val count = MusicStore.downloads.size
-              Column(Modifier.fillMaxSize().background(IOS.Background).padding(top = 16.dp)) {
-                  LargeTitle("Download")
+              Column(
+                  Modifier
+                      .fillMaxSize()
+                      .background(Ui.Background)
+                      .padding(horizontal = 16.dp, vertical = 12.dp)
+              ) {
+                  SectionHeader("Download")
+                  Spacer(Modifier.height(4.dp))
                   Text(
                       "$count judul tersimpan di memori download",
-                      color = IOS.Secondary,
-                      fontSize = 14.sp,
-                      modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                      color = Ui.TextSecondary,
+                      fontSize = 14.sp
                   )
+                  Spacer(Modifier.height(16.dp))
 
                   if (count == 0) {
                       Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                          Text("Belum ada musik yang didownload", color = IOS.Secondary)
+                          Text("Belum ada musik yang didownload", color = Ui.TextSecondary)
                       }
                   } else {
                       LazyColumn(
                           modifier = Modifier.weight(1f),
-                          contentPadding = PaddingValues(16.dp),
-                          verticalArrangement = Arrangement.spacedBy(12.dp)
+                          verticalArrangement = Arrangement.spacedBy(10.dp)
                       ) {
                           items(MusicStore.downloads, key = { it.id }) { track ->
-                              PressableCard(modifier = Modifier.fillMaxWidth(), onClick = { onTrackClick(track) }) {
+                              PressableCard(
+                                  modifier = Modifier.fillMaxWidth(),
+                                  padding = 10.dp,
+                                  onClick = { onTrackClick(track) }
+                              ) {
                                   Row(verticalAlignment = Alignment.CenterVertically) {
                                       AsyncImage(
                                           model = track.thumbnail,
                                           contentDescription = null,
                                           contentScale = ContentScale.Crop,
-                                          modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
+                                          modifier = Modifier.size(52.dp).clip(RoundedCornerShape(4.dp))
                                       )
                                       Spacer(Modifier.width(12.dp))
-                                      Text(
-                                          track.title,
-                                          fontWeight = FontWeight.SemiBold,
-                                          maxLines = 2,
-                                          modifier = Modifier.weight(1f)
-                                      )
+                                      Column(Modifier.weight(1f)) {
+                                          Text(
+                                              track.title,
+                                              color = Color.White,
+                                              fontWeight = FontWeight.SemiBold,
+                                              fontSize = 15.sp,
+                                              maxLines = 2
+                                          )
+                                          Text("Didownload", color = Ui.TextSecondary, fontSize = 12.sp)
+                                      }
                                       IconButton(onClick = { AudioPlayer.play(track) }) {
-                                          Icon(painterResource(R.drawable.ic_play), "Putar", tint = IOS.Accent)
+                                          Icon(painterResource(R.drawable.ic_play), "Putar", tint = Color.White)
                                       }
                                   }
                               }
@@ -1120,7 +1268,10 @@ jobs:
           import androidx.compose.foundation.background
           import androidx.compose.foundation.layout.*
           import androidx.compose.foundation.shape.CircleShape
-          import androidx.compose.material3.*
+          import androidx.compose.material3.AlertDialog
+          import androidx.compose.material3.Icon
+          import androidx.compose.material3.Text
+          import androidx.compose.material3.TextButton
           import androidx.compose.runtime.*
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
@@ -1128,6 +1279,7 @@ jobs:
           import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.res.painterResource
           import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.style.TextAlign
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
           import com.rizzxy.music.R
@@ -1140,65 +1292,77 @@ jobs:
               Column(
                   Modifier
                       .fillMaxSize()
-                      .background(IOS.Background)
-                      .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                      .background(Ui.Background)
+                      .padding(horizontal = 16.dp, vertical = 12.dp)
               ) {
-                  LargeTitle("Setting")
+                  SectionHeader("Setting")
                   Spacer(Modifier.height(20.dp))
 
-                  PressableCard(modifier = Modifier.fillMaxWidth(), onClick = {}) {
+                  PressableCard(modifier = Modifier.fillMaxWidth(), padding = 16.dp, onClick = {}) {
                       Row(verticalAlignment = Alignment.CenterVertically) {
                           Box(
-                              Modifier.size(60.dp).clip(CircleShape).background(IOS.Accent),
+                              Modifier.size(60.dp).clip(CircleShape).background(Ui.Accent),
                               contentAlignment = Alignment.Center
                           ) {
                               Icon(
                                   painterResource(R.drawable.ic_user),
                                   contentDescription = null,
-                                  tint = Color.White,
+                                  tint = Color.Black,
                                   modifier = Modifier.size(34.dp)
                               )
                           }
                           Spacer(Modifier.width(14.dp))
                           Column {
-                              Text("Pengguna", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                              Text("Rizzxy Music", color = IOS.Secondary, fontSize = 14.sp)
+                              Text("Pengguna", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                              Text("Rizzxy Music", color = Ui.TextSecondary, fontSize = 14.sp)
                           }
                       }
                   }
 
-                  Spacer(Modifier.height(20.dp))
+                  Spacer(Modifier.height(16.dp))
 
-                  PressableCard(modifier = Modifier.fillMaxWidth(), onClick = { confirm = true }) {
+                  PressableCard(
+                      modifier = Modifier.fillMaxWidth(),
+                      padding = 16.dp,
+                      onClick = { confirm = true }
+                  ) {
                       Row(verticalAlignment = Alignment.CenterVertically) {
-                          Icon(painterResource(R.drawable.ic_delete), null, tint = IOS.Red)
+                          Icon(painterResource(R.drawable.ic_delete), null, tint = Ui.Red)
                           Spacer(Modifier.width(12.dp))
-                          Text("Delete Download", color = IOS.Red, fontWeight = FontWeight.SemiBold)
+                          Text("Delete Download", color = Ui.Red, fontWeight = FontWeight.SemiBold)
                       }
                   }
 
                   Spacer(Modifier.weight(1f))
+
                   Text(
                       "Version 1.0",
-                      color = IOS.Secondary,
+                      color = Ui.TextSecondary,
                       fontSize = 13.sp,
-                      modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 24.dp)
+                      textAlign = TextAlign.Center,
+                      modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
                   )
               }
 
               if (confirm) {
                   AlertDialog(
                       onDismissRequest = { confirm = false },
-                      title = { Text("Hapus semua download?") },
-                      text = { Text("File musik yang tersimpan di perangkat akan dihapus.") },
+                      containerColor = Ui.Surface,
+                      title = { Text("Hapus semua download?", color = Color.White) },
+                      text = {
+                          Text(
+                              "File musik yang tersimpan di perangkat akan dihapus.",
+                              color = Ui.TextSecondary
+                          )
+                      },
                       confirmButton = {
                           TextButton(onClick = {
                               MusicStore.deleteAllDownloads()
                               confirm = false
-                          }) { Text("Hapus", color = IOS.Red) }
+                          }) { Text("Hapus", color = Ui.Red) }
                       },
                       dismissButton = {
-                          TextButton(onClick = { confirm = false }) { Text("Batal") }
+                          TextButton(onClick = { confirm = false }) { Text("Batal", color = Color.White) }
                       }
                   )
               }
@@ -1213,9 +1377,15 @@ jobs:
           import androidx.activity.compose.BackHandler
           import androidx.activity.compose.setContent
           import androidx.compose.foundation.layout.*
-          import androidx.compose.material3.*
+          import androidx.compose.material3.Icon
+          import androidx.compose.material3.NavigationBar
+          import androidx.compose.material3.NavigationBarItem
+          import androidx.compose.material3.NavigationBarItemDefaults
+          import androidx.compose.material3.Scaffold
+          import androidx.compose.material3.Text
           import androidx.compose.runtime.*
           import androidx.compose.ui.Modifier
+          import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.res.painterResource
           import com.rizzxy.music.data.MusicStore
           import com.rizzxy.music.data.Track
@@ -1228,7 +1398,7 @@ jobs:
                   MusicStore.init(this)
                   AudioPlayer.init(this)
                   setContent {
-                      IosTheme { App() }
+                      AppTheme { App() }
                   }
               }
 
@@ -1240,6 +1410,7 @@ jobs:
 
           private enum class Tab(val label: String, val icon: Int) {
               HOME("Home", R.drawable.ic_home),
+              SEARCH("Cari", R.drawable.ic_search),
               DOWNLOAD("Download", R.drawable.ic_download),
               SETTING("Setting", R.drawable.ic_settings)
           }
@@ -1247,49 +1418,45 @@ jobs:
           @Composable
           private fun App() {
               var tab by remember { mutableStateOf(Tab.HOME) }
-              var showSearch by remember { mutableStateOf(false) }
               var detail by remember { mutableStateOf<Track?>(null) }
 
-              val overlayOpen = showSearch || detail != null
-              BackHandler(enabled = overlayOpen) {
-                  if (detail != null) detail = null else showSearch = false
+              BackHandler(enabled = detail != null || tab != Tab.HOME) {
+                  if (detail != null) detail = null else tab = Tab.HOME
               }
 
-              Scaffold(
-                  containerColor = IOS.Background,
-                  bottomBar = {
-                      if (!overlayOpen) {
-                          NavigationBar(containerColor = IOS.Card) {
+              val d = detail
+              if (d != null) {
+                  PlayerScreen(track = d, onClose = { detail = null })
+              } else {
+                  Scaffold(
+                      containerColor = Ui.Background,
+                      bottomBar = {
+                          NavigationBar(containerColor = Ui.Black) {
                               Tab.entries.forEach { t ->
                                   NavigationBarItem(
                                       selected = tab == t,
                                       onClick = { tab = t },
                                       icon = { Icon(painterResource(t.icon), t.label) },
-                                      label = { Text(t.label) },
+                                      label = { Text(t.label, fontSize = 11.sp) },
                                       colors = NavigationBarItemDefaults.colors(
-                                          selectedIconColor = IOS.Accent,
-                                          selectedTextColor = IOS.Accent,
-                                          indicatorColor = IOS.Accent.copy(alpha = 0.12f)
+                                          selectedIconColor = Color.White,
+                                          selectedTextColor = Color.White,
+                                          unselectedIconColor = Ui.TextSecondary,
+                                          unselectedTextColor = Ui.TextSecondary,
+                                          indicatorColor = Color.Transparent
                                       )
                                   )
                               }
                           }
                       }
-                  }
-              ) { padding ->
-                  Box(Modifier.padding(padding)) {
-                      val d = detail
-                      when {
-                          d != null -> DetailScreen(track = d, onBack = { detail = null })
-                          showSearch -> SearchScreen(
-                              onBack = { showSearch = false },
-                              onTrackClick = { detail = it }
-                          )
-                          else -> when (tab) {
+                  ) { padding ->
+                      Box(Modifier.padding(padding)) {
+                          when (tab) {
                               Tab.HOME -> HomeScreen(
-                                  onSearchClick = { showSearch = true },
+                                  onSearchClick = { tab = Tab.SEARCH },
                                   onTrackClick = { detail = it }
                               )
+                              Tab.SEARCH -> SearchScreen(onTrackClick = { detail = it })
                               Tab.DOWNLOAD -> DownloadScreen(onTrackClick = { detail = it })
                               Tab.SETTING -> SettingScreen()
                           }
