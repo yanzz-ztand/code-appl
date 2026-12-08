@@ -1,4 +1,4 @@
-name: Build Rizzxy Music APK
+name: Build very Music APK
 
 on:
   push:
@@ -36,7 +36,7 @@ jobs:
       - name: Generate project files
         run: |
           set -e
-          mkdir -p app/src/main/java/com/rizzxy/music/{data,player,ui}
+          mkdir -p app/src/main/java/com/very/music/{data,player,ui}
           mkdir -p app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26
 
           cat > settings.gradle.kts <<'EOF'
@@ -54,7 +54,7 @@ jobs:
                   mavenCentral()
               }
           }
-          rootProject.name = "RizzxyMusic"
+          rootProject.name = "Very Music"
           include(":app")
           EOF
 
@@ -81,11 +81,11 @@ jobs:
           }
 
           android {
-              namespace = "com.rizzxy.music"
+              namespace = "com.very.music"
               compileSdk = 35
 
               defaultConfig {
-                  applicationId = "com.rizzxy.music"
+                  applicationId = "com.very.music"
                   minSdk = 26
                   targetSdk = 35
                   versionCode = 1
@@ -122,7 +122,7 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
               <application
-                  android:label="Rizzxy Music"
+                  android:label="Very Music"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:supportsRtl="true"
@@ -250,8 +250,8 @@ jobs:
           EOF
 
           # ---------- Kotlin: data ----------
-          cat > app/src/main/java/com/rizzxy/music/data/Track.kt <<'EOF'
-          package com.rizzxy.music.data
+          cat > app/src/main/java/com/very/music/data/Track.kt <<'EOF'
+          package com.very.music.data
 
           import org.json.JSONObject
 
@@ -283,8 +283,8 @@ jobs:
           }
           EOF
 
-          cat > app/src/main/java/com/rizzxy/music/data/MusicApi.kt <<'EOF'
-          package com.rizzxy.music.data
+          cat > app/src/main/java/com/very/music/data/MusicApi.kt <<'EOF'
+          package com.very.music.data
 
           import org.json.JSONObject
           import java.io.File
@@ -341,7 +341,7 @@ jobs:
           
 
           object NotubeScraper {
-              private const val BASE = "https://s2.notube.net"
+              private const val BASE = "https://notube.net"
               private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36"
               private val YT = Regex("""(?:youtu\.be/|(?:www\.|m\.|music\.)?youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/))([a-zA-Z0-9_-]{11})""")
 
@@ -464,8 +464,8 @@ jobs:
           }
           EOF
 
-          cat > app/src/main/java/com/rizzxy/music/data/MusicStore.kt <<'EOF'
-          package com.rizzxy.music.data
+          cat > app/src/main/java/com/very/music/data/MusicStore.kt <<'EOF'
+          package com.very.music.data
 
           import android.content.Context
           import android.content.SharedPreferences
@@ -592,8 +592,8 @@ jobs:
           EOF
 
           # ---------- Kotlin: player ----------
-          cat > app/src/main/java/com/rizzxy/music/player/AudioPlayer.kt <<'EOF'
-          package com.rizzxy.music.player
+          cat > app/src/main/java/com/very/music/player/AudioPlayer.kt <<'EOF'
+          package com.very.music.player
 
           import android.content.ComponentName
           import android.content.Context
@@ -608,8 +608,8 @@ jobs:
           import androidx.media3.session.MediaController
           import androidx.media3.session.SessionToken
           import com.google.common.util.concurrent.ListenableFuture
-          import com.rizzxy.music.data.MusicStore
-          import com.rizzxy.music.data.Track
+          import com.very.music.data.MusicStore
+          import com.very.music.data.Track
           import java.io.File
 
           object AudioPlayer {
@@ -665,7 +665,7 @@ jobs:
                       .setMediaMetadata(
                           MediaMetadata.Builder()
                               .setTitle(t.title)
-                              .setArtist("Rizzxy Music")
+                              .setArtist("Very Music")
                               .setArtworkUri(Uri.parse(t.thumbnail))
                               .build()
                       )
@@ -728,8 +728,8 @@ jobs:
           }
           EOF
 
-          cat > app/src/main/java/com/rizzxy/music/player/PlaybackService.kt <<'EOF'
-          package com.rizzxy.music.player
+          cat > app/src/main/java/com/very/music/player/PlaybackService.kt <<'EOF'
+          package com.very.music.player
 
           import android.app.PendingIntent
           import android.content.Intent
@@ -737,8 +737,8 @@ jobs:
           import androidx.media3.session.DefaultMediaNotificationProvider
           import androidx.media3.session.MediaSession
           import androidx.media3.session.MediaSessionService
-          import com.rizzxy.music.MainActivity
-          import com.rizzxy.music.R
+          import com.very.music.MainActivity
+          import com.very.music.R
 
           /** Notifikasi media bawaan Android: judul, cover, play/pause, next/prev, seekbar, dan kontrol di lock screen. */
           @androidx.annotation.OptIn(UnstableApi::class)
@@ -776,8 +776,8 @@ jobs:
           EOF
 
           # ---------- Kotlin: UI dasar ----------
-          cat > app/src/main/java/com/rizzxy/music/ui/Theme.kt <<'EOF'
-          package com.rizzxy.music.ui
+          cat > app/src/main/java/com/very/music/ui/Theme.kt <<'EOF'
+          package com.very.music.ui
 
           import androidx.compose.material3.MaterialTheme
           import androidx.compose.material3.darkColorScheme
@@ -838,8 +838,8 @@ jobs:
           }
           EOF
 
-          cat > app/src/main/java/com/rizzxy/music/ui/Components.kt <<'EOF'
-          package com.rizzxy.music.ui
+          cat > app/src/main/java/com/very/music/ui/Components.kt <<'EOF'
+          package com.very.music.ui
 
           import androidx.compose.animation.core.animateDpAsState
           import androidx.compose.animation.core.animateFloatAsState
@@ -946,8 +946,8 @@ jobs:
           EOF
 
           # ---------- Kotlin: screens ----------
-          cat > app/src/main/java/com/rizzxy/music/ui/HomeScreen.kt <<'EOF'
-          package com.rizzxy.music.ui
+          cat > app/src/main/java/com/very/music/ui/HomeScreen.kt <<'EOF'
+          package com.very.music.ui
 
           import androidx.compose.foundation.background
           import androidx.compose.foundation.clickable
@@ -970,9 +970,9 @@ jobs:
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
           import coil.compose.AsyncImage
-          import com.rizzxy.music.R
-          import com.rizzxy.music.data.MusicStore
-          import com.rizzxy.music.data.Track
+          import com.very.music.R
+          import com.very.music.data.MusicStore
+          import com.very.music.data.Track
 
           private val PlaceholderGreen = Color(0xFFC1D5A0)
 
@@ -1087,8 +1087,8 @@ jobs:
           }
           EOF
 
-          cat > app/src/main/java/com/rizzxy/music/ui/SearchScreen.kt <<'EOF'
-          package com.rizzxy.music.ui
+          cat > app/src/main/java/com/very/music/ui/SearchScreen.kt <<'EOF'
+          package com.very.music.ui
 
           import androidx.compose.foundation.background
           import androidx.compose.foundation.clickable
@@ -1116,10 +1116,10 @@ jobs:
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
           import coil.compose.AsyncImage
-          import com.rizzxy.music.R
-          import com.rizzxy.music.data.MusicApi
-          import com.rizzxy.music.data.MusicStore
-          import com.rizzxy.music.data.Track
+          import com.very.music.R
+          import com.very.music.data.MusicApi
+          import com.very.music.data.MusicStore
+          import com.very.music.data.Track
           import kotlinx.coroutines.Dispatchers
           import kotlinx.coroutines.launch
           import kotlinx.coroutines.withContext
@@ -1263,8 +1263,8 @@ jobs:
           }
           EOF
 
-          cat > app/src/main/java/com/rizzxy/music/ui/PlayerScreen.kt <<'EOF'
-          package com.rizzxy.music.ui
+          cat > app/src/main/java/com/very/music/ui/PlayerScreen.kt <<'EOF'
+          package com.very.music.ui
 
           import androidx.compose.foundation.background
           import androidx.compose.foundation.border
@@ -1289,11 +1289,11 @@ jobs:
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
           import coil.compose.AsyncImage
-          import com.rizzxy.music.R
-          import com.rizzxy.music.data.MusicApi
-          import com.rizzxy.music.data.MusicStore
-          import com.rizzxy.music.data.Track
-          import com.rizzxy.music.player.AudioPlayer
+          import com.very.music.R
+          import com.very.music.data.MusicApi
+          import com.very.music.data.MusicStore
+          import com.very.music.data.Track
+          import com.very.music.player.AudioPlayer
           import kotlinx.coroutines.CoroutineScope
           import kotlinx.coroutines.Dispatchers
           import kotlinx.coroutines.delay
@@ -1488,8 +1488,8 @@ jobs:
           }
           EOF
 
-          cat > app/src/main/java/com/rizzxy/music/ui/DownloadScreen.kt <<'EOF'
-          package com.rizzxy.music.ui
+          cat > app/src/main/java/com/very/music/ui/DownloadScreen.kt <<'EOF'
+          package com.very.music.ui
 
           import androidx.compose.foundation.background
           import androidx.compose.foundation.layout.*
@@ -1510,10 +1510,10 @@ jobs:
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
           import coil.compose.AsyncImage
-          import com.rizzxy.music.R
-          import com.rizzxy.music.data.MusicStore
-          import com.rizzxy.music.data.Track
-          import com.rizzxy.music.player.AudioPlayer
+          import com.very.music.R
+          import com.very.music.data.MusicStore
+          import com.very.music.data.Track
+          import com.very.music.player.AudioPlayer
 
           @Composable
           fun DownloadScreen(onTrackClick: (Track) -> Unit) {
@@ -1578,8 +1578,8 @@ jobs:
           }
           EOF
 
-          cat > app/src/main/java/com/rizzxy/music/ui/SettingScreen.kt <<'EOF'
-          package com.rizzxy.music.ui
+          cat > app/src/main/java/com/very/music/ui/SettingScreen.kt <<'EOF'
+          package com.very.music.ui
 
           import android.content.Intent
           import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1623,8 +1623,8 @@ jobs:
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
           import coil.compose.AsyncImage
-          import com.rizzxy.music.R
-          import com.rizzxy.music.data.MusicStore
+          import com.very.music.R
+          import com.very.music.data.MusicStore
           import android.content.Context
           import android.net.Uri
           import android.provider.DocumentsContract
@@ -1636,7 +1636,7 @@ jobs:
           import java.io.File
 
           /** Salin lagu yang sudah diunduh ke folder pilihan (SAF). Mengembalikan jumlah yang berhasil. */
-          private fun saveTracks(context: Context, tree: Uri, tracks: List<com.rizzxy.music.data.Track>): Int {
+          private fun saveTracks(context: Context, tree: Uri, tracks: List<com.very.music.data.Track>): Int {
               val resolver = context.contentResolver
               val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
               var ok = 0
@@ -1744,7 +1744,7 @@ jobs:
           }
 
           @Composable
-          fun SettingScreen(onTrackClick: (com.rizzxy.music.data.Track) -> Unit) {
+          fun SettingScreen(onTrackClick: (com.very.music.data.Track) -> Unit) {
               var menu by remember { mutableStateOf(false) }
               var confirm by remember { mutableStateOf(false) }
               var pending by rememberSaveable { mutableStateOf("") }
@@ -2190,8 +2190,8 @@ jobs:
           }
           EOF
 
-          cat > app/src/main/java/com/rizzxy/music/MainActivity.kt <<'EOF'
-          package com.rizzxy.music
+          cat > app/src/main/java/com/very/music/MainActivity.kt <<'EOF'
+          package com.very.music
 
           import android.Manifest
           import android.content.pm.PackageManager
@@ -2224,10 +2224,10 @@ jobs:
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
           import androidx.core.view.WindowCompat
-          import com.rizzxy.music.data.MusicStore
-          import com.rizzxy.music.data.Track
-          import com.rizzxy.music.player.AudioPlayer
-          import com.rizzxy.music.ui.*
+          import com.very.music.data.MusicStore
+          import com.very.music.data.Track
+          import com.very.music.player.AudioPlayer
+          import com.very.music.ui.*
 
           class MainActivity : ComponentActivity() {
               private val notifPermission =
@@ -2407,7 +2407,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rizzxy-music-debug-${{ github.run_number }}
+          name: very-music-debug-${{ github.run_number }}
           path: ${{ steps.find_apk.outputs.apk_path }}
           retention-days: 14
           if-no-files-found: error
